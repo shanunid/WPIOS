@@ -28,7 +28,29 @@ object SignatureScanner {
     const val WA_JOB_SEND_NEWSLETTER_VIEW = "com.whatsapp.newsletter.messages.job.SendViewReceiptJob"
     const val WA_JOB_SEND_E2E_MESSAGE = "com.whatsapp.jobqueue.job.SendE2EMessageJob"
     const val WA_SEND_MEDIA_MANAGER = "com.whatsapp.media.SendMediaMessageManager"
+    // In WA 2.27.1.71 DEX: Cqd(Context) is ContextAware.setContext DI injection; A0Z() is Job.onRun().
     const val WA_JOB_RUN_METHOD = "Cqd"
+    const val WA_JOB_BASE_RUN_METHOD = "A0Z"
+
+    // Bottom navigation views verified in WhatsApp 2.27.1.71 DEX
+    const val WA_BOTTOM_BAR = "com.whatsapp.ui.wds.components.bottombar.WDSBottomBar"
+    const val WA_LEGACY_BOTTOM_NAV = "com.whatsapp.home.ui.HomeLegacyBottomNavigationView"
+    const val WA_BOTTOM_BAR_BASE_1 = "X.1N4"
+    const val WA_BOTTOM_BAR_BASE_2 = "X.1N2"
+
+    // Presence & chatstate obfuscated targets verified in WhatsApp 2.27.1.71 DEX
+    // X.13u.A00(X.13u, boolean): logs "presencestatemanager/setAvailable/new-state:"
+    const val WA_PRESENCE_MANAGER = "X.13u"
+    const val WA_PRESENCE_SET_AVAILABLE = "A00"
+    // X.Cj9.A01(X.0CU, UserJid, X.Cj9, int): logs "HandleMeComposing/sendComposing; toJid="
+    const val WA_CHATSTATE_SENDER = "X.Cj9"
+    const val WA_CHATSTATE_SEND_COMPOSING = "A01"
+    const val WA_JID_HOLDER = "X.0CU"
+    const val WA_USER_JID = "com.whatsapp.infra.core.jid.UserJid"
+
+    // Revoked message targets observed in WhatsApp 2.27.1.71 DEX (kept unhooked until return contract is verified)
+    const val WA_REVOKED_MSG_STORE = "X.EkC"
+    const val WA_REVOKED_MSG_FACTORY = "X.1Cc"
 
     val OBSERVED_ACTIVITIES = listOf(
         WA_HOME_ACTIVITY,
@@ -63,8 +85,7 @@ object SignatureScanner {
     }.getOrNull()
 
     /**
-     * Resolves a WhatsApp JobQueue run method: prefers verified `Cqd(Context): void`,
-     * and gracefully falls back to any unique declared `void(Context)` method if renamed in a patch release.
+     * Resolves a WhatsApp JobQueue Context injection method (`Cqd(Context): void`).
      */
     fun findJobRunMethod(clazz: Class<*>): Method? {
         findDeclaredMethodOrNull(clazz, WA_JOB_RUN_METHOD, Context::class.java)?.let { return it }
@@ -79,6 +100,38 @@ object SignatureScanner {
             }
         }.getOrDefault(emptyList())
         return candidates.singleOrNull()?.apply { isAccessible = true }
+    }
+
+    /**
+     * Resolves the real Job.onRun() method (`A0Z(): void` in WA 2.27.1.71, where R8 merged
+     * receipt jobs into Lorg/whispersystems/jobqueue/Job.A0Z()).
+     */
+    fun findJobOnRunMethod(clazz: Class<*>): Method? {
+        findDeclaredMethodOrNull(clazz, WA_JOB_BASE_RUN_METHOD)?.let { m ->
+            if (m.returnType == Void.TYPE && m.parameterTypes.isEmpty()) return m
+        }
+        findDeclaredMethodOrNull(clazz, "onRun")?.let { m ->
+            if (m.returnType == Void.TYPE && m.parameterTypes.isEmpty()) return m
+        }
+        return null
+    }
+
+    fun isBottomBarViewClass(clazz: Class<*>?): Boolean {
+        var cur: Class<*>? = clazz
+        var hops = 0
+        while (cur != null && hops <= 4) {
+            val name = cur.name
+            if (name == WA_BOTTOM_BAR ||
+                name == WA_LEGACY_BOTTOM_NAV ||
+                name == WA_BOTTOM_BAR_BASE_1 ||
+                name == WA_BOTTOM_BAR_BASE_2
+            ) {
+                return true
+            }
+            cur = cur.superclass
+            hops++
+        }
+        return false
     }
 
     fun findFieldOrNull(clazz: Class<*>, fieldName: String): Field? = runCatching {

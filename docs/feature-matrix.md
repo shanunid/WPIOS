@@ -9,7 +9,7 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`55` total fe
 | `interface.conversation_preview` | Interface | `false` | None | No | `cap_conv_preview` |
 | `interface.edited_message_styling` | Interface | `false` | Style variant (`subtle`, `pill`, `italic_badge`) | No | `cap_edited_style` |
 | `interface.theme_customization` | Interface | `false` | Theme preset browser + local JSON/ZIP import + active indicator | Yes | `cap_theme_store` |
-| `interface.dark_light_switch` | Interface | `false` | Mirrors controller theme independently of system | No | `cap_dark_switch` |
+| `interface.dark_light_switch` | Interface | `true` | Mirrors controller theme independently of system | No | `cap_dark_switch` |
 | `interface.custom_font` | Interface | `false` | Font preset preview + reset to default | Yes | `cap_custom_font` |
 | `interface.custom_bubble` | Interface | `false` | Bubble preset preview + reset to default | Yes | `cap_custom_bubble` |
 | `interface.custom_header` | Interface | `false` | Header preset preview + reset to default | Yes | `cap_custom_header` |
@@ -20,8 +20,8 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`55` total fe
 | `interface.sticker_manager` | Interface | `false` | Pack list + import + per-pack toggle | No | `cap_sticker_mgr` |
 | `interface.profile_picture_source` | Interface | `false` (`default`) | `default`, `emoji`, `sticker`, `web` + mode input | No | `cap_avatar_source` |
 | `interface.language` | Interface | `false` (`system`) | `system`, `in`, `en`, `es`, `hi`, `ar` (RTL) | No | `cap_locale` |
-| `privacy.hide_online` | Privacy | `false` | None | No | `cap_hide_online` |
-| `privacy.last_seen_freeze` | Privacy | `false` | Contact allowlist editor | No | `cap_freeze_last_seen` |
+| `privacy.hide_online` | Privacy | `false` | Hooks `X.13u.A00` (`setAvailable`) on WA 2.27.1.71 | No | `cap_hide_online` |
+| `privacy.last_seen_freeze` | Privacy | `false` | Contact allowlist editor; shares `X.13u.A00` hook | No | `cap_freeze_last_seen` |
 | `privacy.per_contact_online_override` | Privacy | `false` | Per-contact override list | No | `cap_contact_presence_override` |
 | `privacy.hide_blue_tick_contacts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_blue_tick` |
 | `privacy.hide_blue_tick_groups` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_blue_tick` |
@@ -30,7 +30,7 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`55` total fe
 | `privacy.hide_second_tick_groups` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_second_tick` |
 | `privacy.hide_second_tick_broadcasts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_second_tick` |
 | `privacy.show_blue_tick_after_reply` | Privacy | `false` | None | No | `cap_blue_after_reply` |
-| `privacy.hide_typing_trigger` | Privacy | `false` | None | No | `cap_hide_typing` |
+| `privacy.hide_typing_trigger` | Privacy | `false` | Hooks `X.Cj9.A01` (`sendComposing`) on WA 2.27.1.71 | No | `cap_hide_typing` |
 | `privacy.anti_delete_messages` | Privacy | `false` | None | No | `cap_anti_revoke` |
 | `privacy.hide_view_status` | Privacy | `false` | None | No | `cap_hide_status_view` |
 | `privacy.anti_delete_status` | Privacy | `false` | None | No | `cap_anti_delete_status` |

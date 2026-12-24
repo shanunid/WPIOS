@@ -75,6 +75,11 @@ object ProviderContract {
     const val EXTRA_CORRELATION_ID = "com.mbios.line.extra.CORRELATION_ID"
     const val EXTRA_STATE = "com.mbios.line.extra.STATE"
     const val EXTRA_REASON = "com.mbios.line.extra.REASON"
+    const val EXTRA_INAPP_CONFIG_JSON = "com.mbios.line.extra.INAPP_CONFIG_JSON"
+
+    // In-WhatsApp control menu local override prefs (merged by revision against RemotePreferences)
+    const val INAPP_OVERRIDE_PREFS = "wpios_inapp_overrides"
+    const val INAPP_OVERRIDE_MAX_JSON_BYTES = 32_768
 
     // Module-reported state values
     const val STATE_APPLIED = "applied"

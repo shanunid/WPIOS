@@ -1,5 +1,6 @@
 package com.mbios.line
 
+import com.mbios.line.xposed.EditedBadgeMatcher
 import com.mbios.line.xposed.HookConfigReader
 import com.mbios.line.xposed.HookHealthParser
 import com.mbios.line.xposed.HookRegistry
@@ -8,6 +9,8 @@ import com.mbios.line.xposed.ModuleBridge
 import com.mbios.line.xposed.SignatureScanner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,5 +70,54 @@ class XposedModuleTest {
         ModuleBridge.updateFromService(active = false, apiVersion = 0, frameworkName = "")
         assertFalse(ModuleBridge.isXposedActive())
         assertEquals("inactive", ModuleBridge.frameworkLabel())
+
+        assertEquals("A0Z", SignatureScanner.WA_JOB_BASE_RUN_METHOD)
+        assertEquals("X.13u", SignatureScanner.WA_PRESENCE_MANAGER)
+        assertEquals("X.Cj9", SignatureScanner.WA_CHATSTATE_SENDER)
+        assertEquals("com.whatsapp.ui.wds.components.bottombar.WDSBottomBar", SignatureScanner.WA_BOTTOM_BAR)
+    }
+
+    @Test
+    fun editedBadgeMatcherMatchesMetadataTokensWithoutFalsePositives() {
+        val idMatch = EditedBadgeMatcher.findMatch("Diedit 20.24")
+        assertNotNull(idMatch)
+        assertEquals("Diedit 20.24".substring(idMatch!!.start, idMatch.end), "Diedit")
+
+        val enMatch = EditedBadgeMatcher.findMatch("• Edited")
+        assertNotNull(enMatch)
+        assertEquals("Edited", "• Edited".substring(enMatch!!.start, enMatch.end))
+
+        val esMatch = EditedBadgeMatcher.findMatch("editado")
+        assertNotNull(esMatch)
+
+        assertNull(EditedBadgeMatcher.findMatch("credited to you"))
+        assertNull(EditedBadgeMatcher.findMatch("This is a very long chat message that says edited somewhere beyond the metadata length cap"))
+        assertNull(EditedBadgeMatcher.findMatch("ok"))
+        assertNull(EditedBadgeMatcher.findMatch(null))
+    }
+
+    @Test
+    fun hookConfigReaderStrictParseAndRevisionMergeWork() {
+        assertNull(HookConfigReader.parseJsonStrictly(""))
+        assertNull(HookConfigReader.parseJsonStrictly("{bad-json"))
+        val oversized = "x".repeat(40_000)
+        assertNull(HookConfigReader.parseJsonStrictly(oversized))
+
+        val valid = HookConfigReader.parseJsonStrictly("""{"schemaVersion":3,"masterEnabled":true}""")
+        assertNotNull(valid)
+        assertTrue(valid!!.masterEnabled == true)
+        assertTrue(valid.interfaceConfig?.darkThemeEnabled == true)
+
+        val remote = valid.copy(masterEnabled = false) to 100L
+        val overrideNewer = valid.copy(masterEnabled = true) to 200L
+        val overrideOlder = valid.copy(masterEnabled = true) to 50L
+        val overrideTie = valid.copy(masterEnabled = true) to 100L
+
+        assertEquals(overrideNewer, HookConfigReader.selectEffectiveConfig(remote, overrideNewer))
+        assertEquals(remote, HookConfigReader.selectEffectiveConfig(remote, overrideOlder))
+        assertEquals(remote, HookConfigReader.selectEffectiveConfig(remote, overrideTie))
+        assertEquals(remote, HookConfigReader.selectEffectiveConfig(remote, null))
+        assertEquals(overrideNewer, HookConfigReader.selectEffectiveConfig(null, overrideNewer))
+        assertFalse(HookConfigReader.selectEffectiveConfig(null, null).first.masterEnabled!!)
     }
 }

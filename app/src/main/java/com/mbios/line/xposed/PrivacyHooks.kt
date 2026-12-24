@@ -9,28 +9,29 @@ import android.os.Bundle
 import io.github.libxposed.api.XposedInterface
 
 /**
- * Clean-room privacy hooks built on libxposed API 101/102 targeting verified WhatsApp 2.27.1.71 classes.
- * Reports honest ACTIVE vs UNSUPPORTED status for every hook surface.
+ * Clean-room privacy hooks built on libxposed API 101/102 targeting verified WhatsApp 2.27.1.71
+ * classes and R8-merged methods. Reports honest ACTIVE vs UNSUPPORTED status for every surface.
  */
 object PrivacyHooks {
     fun install(classLoader: ClassLoader, ctx: HookInstallContext) {
         installReplyTrackerHook(classLoader, ctx)
-        installReadReceiptHook(classLoader, ctx)
-        installPlayedReceiptHook(classLoader, ctx)
-        installNewsletterStatusViewHook(classLoader, ctx)
+        installMergedJobReceiptHook(classLoader, ctx)
+        installHideOnlineHook(classLoader, ctx)
+        installHideTypingHook(classLoader, ctx)
         installAeroplaneModeHook(ctx)
         installCallGuardHook(classLoader, ctx)
 
-        // Honestly report features whose internal obfuscated XMPP/SQLite methods require version-specific DEX maps.
-        ctx.registry.record("privacy.typing", HookStatus.UNSUPPORTED, "requires_dex_mapping")
-        ctx.registry.record("privacy.anti_revoke", HookStatus.UNSUPPORTED, "requires_dex_mapping")
+        // Honestly report features whose full return/state contract requires further DEX verification.
+        ctx.registry.record("privacy.anti_revoke", HookStatus.UNSUPPORTED, "requires_revoke_contract_map")
         ctx.registry.record("privacy.forward_tag", HookStatus.UNSUPPORTED, "requires_dex_mapping")
-        ctx.registry.record("privacy.hide_online_xmpp", HookStatus.UNSUPPORTED, "requires_dex_mapping")
     }
 
     private fun installReplyTrackerHook(classLoader: ClassLoader, ctx: HookInstallContext) {
         val clazz = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_JOB_SEND_E2E_MESSAGE)
-        val runMethod = clazz?.let(SignatureScanner::findJobRunMethod)
+        // Prefer real Job.onRun() (A0Z()) over ContextAware.setContext() (Cqd(Context)).
+        val runMethod = clazz?.let {
+            SignatureScanner.findJobOnRunMethod(it) ?: SignatureScanner.findJobRunMethod(it)
+        }
         if (runMethod == null) {
             ctx.registry.record("privacy.reply_tracker", HookStatus.UNSUPPORTED, "send_e2e_job_missing")
             return
@@ -52,93 +53,171 @@ object PrivacyHooks {
         }
     }
 
-    private fun installReadReceiptHook(classLoader: ClassLoader, ctx: HookInstallContext) {
-        val clazz = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_JOB_SEND_READ_RECEIPT)
-        val runMethod = clazz?.let(SignatureScanner::findJobRunMethod)
-        if (runMethod == null) {
-            ctx.registry.record("privacy.read_receipts", HookStatus.UNSUPPORTED, "read_receipt_job_missing")
+    /**
+     * In stock WhatsApp 2.27.1.71, R8 merged onRun() (`A0Z(): void`) for SendReadReceiptJob,
+     * SendPlayedReceiptJobV2, SendNewsletterStatusViewReceiptJob, and SendViewReceiptJob into
+     * Lorg/whispersystems/jobqueue/Job.A0Z(). Hooking Cqd(Context) only intercepted DI injection.
+     */
+    private fun installMergedJobReceiptHook(classLoader: ClassLoader, ctx: HookInstallContext) {
+        val jobBase = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_JOB_BASE)
+        val onRun = jobBase?.let(SignatureScanner::findJobOnRunMethod)
+        if (onRun == null) {
+            ctx.registry.record("privacy.read_receipts", HookStatus.UNSUPPORTED, "job_a0z_missing")
+            ctx.registry.record("privacy.played_receipts", HookStatus.UNSUPPORTED, "job_a0z_missing")
+            ctx.registry.record("privacy.status_view_receipts", HookStatus.UNSUPPORTED, "job_a0z_missing")
             return
         }
         val handle = ctx.hookExecutable(
-            hookId = "privacy.read_receipts",
-            executable = runMethod,
+            hookId = "privacy.job_on_run_receipts",
+            executable = onRun,
             hooker = XposedInterface.Hooker { chain ->
-                val job = chain.thisObject
-                val jid = SignatureScanner.readStringField(job, "jid")
-                val receiptClass = SignatureScanner.readStringField(job, "receiptClass")
-                val cfg = ctx.config()
-                val replied = ctx.repliedTracker.hasRepliedRecently(jid)
-                val suppress = ReceiptPolicy.shouldSuppressReadReceipt(
-                    config = cfg,
-                    rawJid = jid,
-                    receiptClass = receiptClass,
-                    hasRepliedRecently = replied,
-                )
-                if (suppress) {
-                    ctx.registry.incrementIntercept("privacy.read_receipts")
-                    return@Hooker null
-                }
-                chain.proceed()
-            },
-        )
-        if (handle != null) {
-            ctx.registry.record("privacy.read_receipts", HookStatus.ACTIVE, "method=${runMethod.name}")
-        }
-    }
-
-    private fun installPlayedReceiptHook(classLoader: ClassLoader, ctx: HookInstallContext) {
-        val clazz = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_JOB_SEND_PLAYED_RECEIPT)
-        val runMethod = clazz?.let(SignatureScanner::findJobRunMethod)
-        if (runMethod == null) {
-            ctx.registry.record("privacy.played_receipts", HookStatus.UNSUPPORTED, "played_receipt_job_missing")
-            return
-        }
-        val handle = ctx.hookExecutable(
-            hookId = "privacy.played_receipts",
-            executable = runMethod,
-            hooker = XposedInterface.Hooker { chain ->
-                val job = chain.thisObject
-                val toRawJid = SignatureScanner.readStringField(job, "toRawJid")
-                val selfFromPeer = SignatureScanner.readBooleanField(job, "playedSelfFromPeer")
-                val replied = ctx.repliedTracker.hasRepliedRecently(toRawJid)
-                if (ReceiptPolicy.shouldSuppressPlayedReceipt(ctx.config(), toRawJid, replied, selfFromPeer)) {
-                    ctx.registry.incrementIntercept("privacy.played_receipts")
-                    return@Hooker null
-                }
-                chain.proceed()
-            },
-        )
-        if (handle != null) {
-            ctx.registry.record("privacy.played_receipts", HookStatus.ACTIVE, "method=${runMethod.name}")
-        }
-    }
-
-    private fun installNewsletterStatusViewHook(classLoader: ClassLoader, ctx: HookInstallContext) {
-        val jobNames = listOf(
-            SignatureScanner.WA_JOB_SEND_NEWSLETTER_STATUS_VIEW,
-            SignatureScanner.WA_JOB_SEND_NEWSLETTER_VIEW,
-        )
-        var hooked = 0
-        jobNames.forEach { name ->
-            val clazz = SignatureScanner.loadClassOrNull(classLoader, name) ?: return@forEach
-            val runMethod = SignatureScanner.findJobRunMethod(clazz) ?: return@forEach
-            val handle = ctx.hookExecutable(
-                hookId = "privacy.status_view.$name",
-                executable = runMethod,
-                hooker = XposedInterface.Hooker { chain ->
-                    if (ReceiptPolicy.shouldSuppressStatusViewReceipt(ctx.config())) {
-                        ctx.registry.incrementIntercept("privacy.status_view_receipts")
-                        return@Hooker null
+                val job = chain.thisObject ?: return@Hooker chain.proceed()
+                val clsName = job.javaClass.name
+                when (clsName) {
+                    SignatureScanner.WA_JOB_SEND_READ_RECEIPT -> {
+                        val jid = SignatureScanner.readStringField(job, "jid")
+                        val receiptClass = SignatureScanner.readStringField(job, "receiptClass")
+                        val forceSelf = SignatureScanner.readBooleanField(job, "shouldForceReadSelfReceipt")
+                        val cfg = ctx.config()
+                        val replied = ctx.repliedTracker.hasRepliedRecently(jid)
+                        if (!forceSelf && ReceiptPolicy.shouldSuppressReadReceipt(
+                                config = cfg,
+                                rawJid = jid,
+                                receiptClass = receiptClass,
+                                hasRepliedRecently = replied,
+                            )
+                        ) {
+                            ctx.registry.incrementIntercept("privacy.read_receipts")
+                            return@Hooker null
+                        }
                     }
-                    chain.proceed()
-                },
-            )
-            if (handle != null) hooked++
-        }
-        if (hooked > 0) {
-            ctx.registry.record("privacy.status_view_receipts", HookStatus.ACTIVE, "jobs=$hooked")
+
+                    SignatureScanner.WA_JOB_SEND_PLAYED_RECEIPT -> {
+                        val toRawJid = SignatureScanner.readStringField(job, "toRawJid")
+                        val selfFromPeer = SignatureScanner.readBooleanField(job, "playedSelfFromPeer")
+                        val replied = ctx.repliedTracker.hasRepliedRecently(toRawJid)
+                        if (ReceiptPolicy.shouldSuppressPlayedReceipt(
+                                config = ctx.config(),
+                                toRawJid = toRawJid,
+                                hasRepliedRecently = replied,
+                                playedSelfFromPeer = selfFromPeer,
+                            )
+                        ) {
+                            ctx.registry.incrementIntercept("privacy.played_receipts")
+                            return@Hooker null
+                        }
+                    }
+
+                    SignatureScanner.WA_JOB_SEND_NEWSLETTER_STATUS_VIEW,
+                    SignatureScanner.WA_JOB_SEND_NEWSLETTER_VIEW,
+                    -> {
+                        if (ReceiptPolicy.shouldSuppressStatusViewReceipt(ctx.config())) {
+                            ctx.registry.incrementIntercept("privacy.status_view_receipts")
+                            return@Hooker null
+                        }
+                    }
+                }
+                chain.proceed()
+            },
+        )
+        if (handle != null) {
+            val detail = "Job.${onRun.name}"
+            ctx.registry.record("privacy.read_receipts", HookStatus.ACTIVE, detail)
+            ctx.registry.record("privacy.played_receipts", HookStatus.ACTIVE, detail)
+            ctx.registry.record("privacy.status_view_receipts", HookStatus.ACTIVE, detail)
         } else {
-            ctx.registry.record("privacy.status_view_receipts", HookStatus.UNSUPPORTED, "status_jobs_missing")
+            ctx.registry.record("privacy.read_receipts", HookStatus.ERROR, "hook_failed")
+            ctx.registry.record("privacy.played_receipts", HookStatus.ERROR, "hook_failed")
+            ctx.registry.record("privacy.status_view_receipts", HookStatus.ERROR, "hook_failed")
+        }
+    }
+
+    /**
+     * Verified in WhatsApp 2.27.1.71 DEX: `X.13u.A00(X.13u, boolean)` transitions
+     * PresenceStateManager into `available` ("presencestatemanager/setAvailable/new-state:").
+     * Skipping it keeps the user unavailable without blocking `setUnavailable` (`X.13u.A01`).
+     */
+    private fun installHideOnlineHook(classLoader: ClassLoader, ctx: HookInstallContext) {
+        val manager = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_PRESENCE_MANAGER)
+        val setAvailable = manager?.let {
+            SignatureScanner.findDeclaredMethodOrNull(
+                it,
+                SignatureScanner.WA_PRESENCE_SET_AVAILABLE,
+                it,
+                Boolean::class.javaPrimitiveType!!,
+            )
+        }
+        if (setAvailable == null) {
+            ctx.registry.record("privacy.hide_online_xmpp", HookStatus.UNSUPPORTED, "presence_mgr_missing")
+            return
+        }
+        val handle = ctx.hookExecutable(
+            hookId = "privacy.hide_online_xmpp",
+            executable = setAvailable,
+            hooker = XposedInterface.Hooker { chain ->
+                val cfg = ctx.config().normalized()
+                val priv = cfg.privacy
+                if (cfg.masterEnabled == true &&
+                    (priv?.hideOnline == true || priv?.lastSeenFreezeEnabled == true)
+                ) {
+                    ctx.registry.incrementIntercept("privacy.hide_online_xmpp")
+                    return@Hooker null
+                }
+                chain.proceed()
+            },
+        )
+        if (handle != null) {
+            ctx.registry.record(
+                "privacy.hide_online_xmpp",
+                HookStatus.ACTIVE,
+                "${SignatureScanner.WA_PRESENCE_MANAGER}.${SignatureScanner.WA_PRESENCE_SET_AVAILABLE}",
+            )
+        }
+    }
+
+    /**
+     * Verified in WhatsApp 2.27.1.71 DEX: `X.Cj9.A01(X.0CU, UserJid, X.Cj9, int)` emits
+     * `<chatstate><composing .../></chatstate>` for typing, audio recording, and sticker states
+     * ("HandleMeComposing/sendComposing; toJid="). Returning early leaves `paused` untouched.
+     */
+    private fun installHideTypingHook(classLoader: ClassLoader, ctx: HookInstallContext) {
+        val sender = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_CHATSTATE_SENDER)
+        val jidHolder = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_JID_HOLDER)
+        val userJid = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_USER_JID)
+        val sendComposing = if (sender != null && jidHolder != null && userJid != null) {
+            SignatureScanner.findDeclaredMethodOrNull(
+                sender,
+                SignatureScanner.WA_CHATSTATE_SEND_COMPOSING,
+                jidHolder,
+                userJid,
+                sender,
+                Int::class.javaPrimitiveType!!,
+            )
+        } else {
+            null
+        }
+        if (sendComposing == null) {
+            ctx.registry.record("privacy.typing", HookStatus.UNSUPPORTED, "chatstate_sender_missing")
+            return
+        }
+        val handle = ctx.hookExecutable(
+            hookId = "privacy.typing",
+            executable = sendComposing,
+            hooker = XposedInterface.Hooker { chain ->
+                val cfg = ctx.config().normalized()
+                if (cfg.masterEnabled == true && cfg.privacy?.hideTypingTrigger == true) {
+                    ctx.registry.incrementIntercept("privacy.typing")
+                    return@Hooker null
+                }
+                chain.proceed()
+            },
+        )
+        if (handle != null) {
+            ctx.registry.record(
+                "privacy.typing",
+                HookStatus.ACTIVE,
+                "${SignatureScanner.WA_CHATSTATE_SENDER}.${SignatureScanner.WA_CHATSTATE_SEND_COMPOSING}",
+            )
         }
     }
 

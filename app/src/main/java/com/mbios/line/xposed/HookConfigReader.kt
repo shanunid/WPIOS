@@ -34,6 +34,42 @@ object HookConfigReader {
         }.getOrDefault(ConfigSchema.default())
     }
 
+    fun parseJsonStrictly(rawJson: String?): ConfigSchema? {
+        if (rawJson.isNullOrBlank()) return null
+        if (rawJson.toByteArray(Charsets.UTF_8).size > ProviderContract.INAPP_OVERRIDE_MAX_JSON_BYTES) {
+            return null
+        }
+        return runCatching {
+            val obj = ConfigSchema.jsonCodec.parseToJsonElement(rawJson).jsonObject
+            val version = obj["schemaVersion"]?.jsonPrimitive?.intOrNull
+                ?: ConfigSchema.CURRENT_SCHEMA_VERSION
+            val migrated = if (version != ConfigSchema.CURRENT_SCHEMA_VERSION) {
+                ConfigSchema.migrate(obj, version)
+            } else {
+                obj
+            }
+            ConfigSchema.decode(migrated.toString())
+        }.getOrNull()
+    }
+
+    /**
+     * Selects whichever config snapshot has the newer positive revision timestamp.
+     * Ties prefer the controller-pushed RemotePreferences snapshot.
+     */
+    fun selectEffectiveConfig(
+        remote: Pair<ConfigSchema, Long>?,
+        inAppOverride: Pair<ConfigSchema, Long>?,
+    ): Pair<ConfigSchema, Long> {
+        return when {
+            remote != null && inAppOverride != null -> {
+                if (inAppOverride.second > remote.second) inAppOverride else remote
+            }
+            inAppOverride != null -> inAppOverride
+            remote != null -> remote
+            else -> ConfigSchema.default() to 0L
+        }
+    }
+
     fun readFromRemotePrefs(prefs: SharedPreferences?): Pair<ConfigSchema, Long>? {
         if (prefs == null) return null
         return runCatching {
@@ -42,6 +78,44 @@ object HookConfigReader {
             val rev = prefs.getLong(ProviderContract.REMOTE_KEY_CONFIG_REVISION, 0L)
             parseJsonSafely(raw) to rev
         }.getOrNull()
+    }
+
+    fun readInAppOverride(context: Context?): Pair<ConfigSchema, Long>? {
+        if (context == null) return null
+        return runCatching {
+            val prefs = context.getSharedPreferences(
+                ProviderContract.INAPP_OVERRIDE_PREFS,
+                Context.MODE_PRIVATE,
+            )
+            val raw = prefs.getString(PREFS_KEY_JSON, null)
+            if (raw.isNullOrBlank()) return@runCatching null
+            val parsed = parseJsonStrictly(raw) ?: return@runCatching null
+            val rev = prefs.getLong(ProviderContract.REMOTE_KEY_CONFIG_REVISION, 0L)
+            parsed to rev
+        }.getOrNull()
+    }
+
+    fun writeInAppOverride(context: Context, config: ConfigSchema, revision: Long): Boolean {
+        return runCatching {
+            val prefs = context.getSharedPreferences(
+                ProviderContract.INAPP_OVERRIDE_PREFS,
+                Context.MODE_PRIVATE,
+            )
+            prefs.edit()
+                .putString(PREFS_KEY_JSON, ConfigSchema.encode(config.normalized()))
+                .putLong(ProviderContract.REMOTE_KEY_CONFIG_REVISION, revision)
+                .apply()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun clearInAppOverride(context: Context) {
+        runCatching {
+            context.getSharedPreferences(
+                ProviderContract.INAPP_OVERRIDE_PREFS,
+                Context.MODE_PRIVATE,
+            ).edit().clear().apply()
+        }
     }
 
     fun readFromProvider(context: Context): ConfigSchema? = runCatching {

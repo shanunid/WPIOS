@@ -20,6 +20,7 @@ import io.github.libxposed.api.XposedModuleInterface
  * Modern libxposed API 101/102 module entry point declared in META-INF/xposed/java_init.list.
  * Supports:
  * - Zero-restart live config updates via framework RemotePreferences listener
+ * - Revision-merged in-WhatsApp quick-control overrides (via injected Home/Settings menu)
  * - Content-free reload ping & correlated telemetry ACK
  * - API 102 atomic hot reload (onHotReloading / onHotReloaded)
  * - Verified stock WhatsApp 2.27.1.71 interface & privacy hooks
@@ -33,6 +34,12 @@ class WpiosXposedEntry : XposedModule() {
 
     @Volatile
     private var currentRevision: Long = 0L
+
+    @Volatile
+    private var remoteConfigPair: Pair<ConfigSchema, Long>? = null
+
+    @Volatile
+    private var inAppOverridePair: Pair<ConfigSchema, Long>? = null
 
     @Volatile
     private var installContext: HookInstallContext? = null
@@ -87,10 +94,9 @@ class WpiosXposedEntry : XposedModule() {
             }
         }
         reloadReceiver = null
-        // Remove views injected by this generation and restore stock views,
-        // so the next generation does not stack a second tab bar.
+        // Remove views injected by this generation and restore stock views.
         runCatching { IosHomePilot.cleanupAll() }
-        // Pass only pure JDK String summary across classloader generations.
+        runCatching { WpiosInAppSettings.cleanupAll() }
         param.setSavedInstanceState("rev=$currentRevision")
         repliedTracker.clear()
         log(Log.INFO, HookInstallContext.TAG, "hotReloading ready rev=$currentRevision")
@@ -98,7 +104,6 @@ class WpiosXposedEntry : XposedModule() {
     }
 
     override fun onHotReloaded(param: XposedModuleInterface.HotReloadedParam) {
-        // Retire all previous-generation hooks cleanly before installing the fresh generation.
         param.oldHookHandles.forEach { handle ->
             runCatching { handle.unhook() }
         }
@@ -108,8 +113,10 @@ class WpiosXposedEntry : XposedModule() {
         if (app != null) {
             hostApp = app
             targetClassLoader = app.classLoader
+            inAppOverridePair = HookConfigReader.readInAppOverride(app)
         }
         attachRemotePreferences()
+        recomputeEffectiveConfig("hotReload")
         val cl = targetClassLoader ?: Thread.currentThread().contextClassLoader
         if (cl != null) {
             installAllHooks(cl)
@@ -138,19 +145,43 @@ class WpiosXposedEntry : XposedModule() {
                 HookInstallContext.TAG,
                 "remotePrefs unavailable (${err.javaClass.simpleName}); using fallback defaults",
             )
-            currentConfig = HookConfigReader.loadBestEffort(context = hostApp, remotePrefs = null)
+            remoteConfigPair = HookConfigReader.loadBestEffort(context = hostApp, remotePrefs = null) to 0L
+            recomputeEffectiveConfig("fallback")
         }
     }
 
     private fun refreshConfigFromRemotePrefs(prefs: SharedPreferences) {
         val loaded = HookConfigReader.readFromRemotePrefs(prefs) ?: return
-        currentConfig = loaded.first
-        currentRevision = loaded.second
+        remoteConfigPair = loaded
+        recomputeEffectiveConfig("remotePrefs")
+    }
+
+    private fun recomputeEffectiveConfig(source: String) {
+        val selected = HookConfigReader.selectEffectiveConfig(
+            remote = remoteConfigPair,
+            inAppOverride = inAppOverridePair,
+        )
+        currentConfig = selected.first
+        currentRevision = selected.second
         log(
             Log.INFO,
             HookInstallContext.TAG,
-            "config synced from remotePrefs rev=$currentRevision master=${loaded.first.masterEnabled}",
+            "config effective source=$source rev=$currentRevision master=${selected.first.masterEnabled}",
         )
+    }
+
+    private fun applyInAppOverride(context: Context, next: ConfigSchema) {
+        val rev = System.currentTimeMillis()
+        val normalized = next.normalized()
+        inAppOverridePair = normalized to rev
+        HookConfigReader.writeInAppOverride(context, normalized, rev)
+        recomputeEffectiveConfig("inAppMenu")
+    }
+
+    private fun resetInAppOverrides(context: Context) {
+        inAppOverridePair = null
+        HookConfigReader.clearInAppOverride(context)
+        recomputeEffectiveConfig("inAppReset")
     }
 
     private fun installAllHooks(classLoader: ClassLoader) {
@@ -161,6 +192,8 @@ class WpiosXposedEntry : XposedModule() {
             registry = registry,
             repliedTracker = repliedTracker,
             configSupplier = { currentConfig },
+            configUpdater = { context, next -> applyInAppOverride(context, next) },
+            overrideResetter = { context -> resetInAppOverrides(context) },
         )
         installContext = ctx
         InterfaceHooks.install(classLoader, ctx)
@@ -184,9 +217,11 @@ class WpiosXposedEntry : XposedModule() {
                 val res = chain.proceed()
                 val app = chain.thisObject as? Application ?: return@Hooker res
                 hostApp = app
-                if (remotePrefs == null) {
-                    currentConfig = HookConfigReader.loadBestEffort(app, remotePrefs = null)
+                inAppOverridePair = HookConfigReader.readInAppOverride(app)
+                if (remotePrefs == null && remoteConfigPair == null) {
+                    remoteConfigPair = HookConfigReader.loadBestEffort(app, remotePrefs = null) to 0L
                 }
+                recomputeEffectiveConfig("appCreate")
                 registerHotReloadReceiver(app)
                 res
             },
@@ -218,7 +253,8 @@ class WpiosXposedEntry : XposedModule() {
                 if (prefs != null) {
                     refreshConfigFromRemotePrefs(prefs)
                 } else {
-                    currentConfig = HookConfigReader.loadBestEffort(context, remotePrefs = null)
+                    remoteConfigPair = HookConfigReader.loadBestEffort(context, remotePrefs = null) to 0L
+                    recomputeEffectiveConfig("pingFallback")
                 }
                 sendModuleState(
                     context = context,

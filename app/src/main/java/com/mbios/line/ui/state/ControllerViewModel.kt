@@ -197,6 +197,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         if (launched) return
         launched = true
         viewModelScope.launch(Dispatchers.IO) {
+            app.prefsStore.ensureDarkDefaultMigrated()
             val prefs = app.prefsStore.snapshot()
             val applied = app.configStore.readApplied()
             val draft = app.configStore.readDraft()
@@ -357,6 +358,21 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
             ),
         )
         viewModelScope.launch(Dispatchers.IO) { app.prefsStore.setDarkMode(dark) }
+    }
+
+    fun syncConfigFromInAppMenu(rawJson: String) {
+        val parsed = com.mbios.line.xposed.HookConfigReader.parseJsonStrictly(rawJson) ?: run {
+            AppLog.w(LogTag.CONFIG, "ignored invalid in-app sync payload")
+            return
+        }
+        val normalized = parsed.normalized()
+        updateDraft(normalized)
+        val dark = normalized.interfaceConfig?.darkThemeEnabled ?: true
+        viewModelScope.launch(Dispatchers.IO) {
+            app.prefsStore.setDarkMode(dark)
+        }
+        AppLog.i(LogTag.CONFIG, "synced config from WhatsApp in-app menu")
+        applyPendingConfig()
     }
 
     fun setLanguage(tag: String) {

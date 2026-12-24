@@ -150,7 +150,7 @@ object FeatureCatalog {
             titleRes = R.string.feat_dark_theme_title,
             descriptionRes = R.string.feat_dark_theme_desc,
             tooltipRes = R.string.feat_dark_theme_tip,
-            defaultEnabled = false,
+            defaultEnabled = true,
             requiresRestart = false,
             capabilityFlag = "cap_dark_switch",
             isEnabled = { it.normalized().interfaceConfig!!.darkThemeEnabled!! },

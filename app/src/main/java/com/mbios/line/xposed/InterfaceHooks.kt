@@ -2,7 +2,6 @@ package com.mbios.line.xposed
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -21,10 +20,8 @@ import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.mbios.line.core.ProviderContract
 import com.mbios.line.data.schema.ConfigSchema
 import io.github.libxposed.api.XposedInterface
-import java.lang.ref.WeakReference
 
 /**
  * Clean-room iOS 18 UI styling hooks built on libxposed API 101/102 Hookers.
@@ -33,8 +30,6 @@ import java.lang.ref.WeakReference
 object InterfaceHooks {
     private const val SHORTCUT_TAG = "wpios_quick_entry_pill"
     private const val BLUR_TOGGLE_TAG = "wpios_status_blur_pill"
-
-    private val EDITED_TOKENS = setOf("edited", "diedit", "editado", "تم التعديل", "संपादित")
 
     private val typefaceGuard = object : ThreadLocal<Boolean>() {
         override fun initialValue(): Boolean = false
@@ -46,6 +41,7 @@ object InterfaceHooks {
         installChatPeekHook(classLoader, ctx)
         installTypographyHook(ctx)
         installEditedBadgeHook(ctx)
+        WpiosInAppSettings.install(classLoader, ctx)
     }
 
     private fun installActivityChromeHook(classLoader: ClassLoader, ctx: HookInstallContext) {
@@ -69,30 +65,22 @@ object InterfaceHooks {
                     val res = chain.proceed()
                     val activity = chain.thisObject as? Activity ?: return@Hooker res
                     val cfg = ctx.config().normalized()
+                    removeLegacyQuickSettingsPill(activity)
                     if (cfg.masterEnabled == true) {
                         applyIosChrome(activity, cfg)
-                        if (activity.javaClass.name == SignatureScanner.WA_HOME_ACTIVITY &&
-                            cfg.interfaceConfig?.iosThemeEnabled != true
-                        ) {
-                            // While the iOS pilot tab bar is active the pill is
-                            // removed entirely: it must never cover the FAB or
-                            // the bottom navigation (unpressable-menu report).
-                            ensureQuickSettingsPill(activity, cfg)
-                        } else {
-                            removeQuickSettingsPill(activity)
-                        }
-                    } else {
-                        removeQuickSettingsPill(activity)
+                        applyHeaderChrome(activity, cfg)
                     }
-                    // iOS pilot handles its own gating (master + interface.ios_theme)
-                    // and cleanup when disabled; no-op for other activities.
+                    // iOS pilot handles its own gating (master + interface.ios_theme) and cleanup.
                     IosHomePilot.onActivityResumed(activity, cfg, ctx)
+                    // Inject quick-access banner on WhatsApp SettingsTabActivity.
+                    WpiosInAppSettings.onActivityResumed(activity, cfg, ctx)
                     res
                 },
             )
             if (handle != null) hookedCount++
             if (name == SignatureScanner.WA_HOME_ACTIVITY ||
-                name == SignatureScanner.WA_CONVERSATION
+                name == SignatureScanner.WA_CONVERSATION ||
+                name == SignatureScanner.WA_SETTINGS_TAB
             ) {
                 val onDestroy = SignatureScanner.findDeclaredMethodOrNull(clazz, "onDestroy")
                     ?: runCatching { clazz.getMethod("onDestroy") }.getOrNull()
@@ -101,7 +89,10 @@ object InterfaceHooks {
                         hookId = "interface.ios_pilot.destroy.$name",
                         executable = onDestroy,
                         hooker = XposedInterface.Hooker { chain ->
-                            (chain.thisObject as? Activity)?.let { IosHomePilot.cleanup(it) }
+                            (chain.thisObject as? Activity)?.let { act ->
+                                IosHomePilot.cleanup(act)
+                                WpiosInAppSettings.cleanup(act)
+                            }
                             chain.proceed()
                         },
                     )
@@ -113,7 +104,7 @@ object InterfaceHooks {
             ctx.registry.record(
                 "interface.ios_theme",
                 HookStatus.ACTIVE,
-                "pilot_tab_bar+viewdump",
+                "wds_bottom_bar_tab_hook",
             )
         } else {
             ctx.registry.record("interface.chrome", HookStatus.UNSUPPORTED, "activities_missing")
@@ -279,44 +270,41 @@ object InterfaceHooks {
             executable = setText,
             hooker = XposedInterface.Hooker { chain ->
                 val raw = chain.getArg(0) as? CharSequence ?: return@Hooker chain.proceed()
-                // Fast-path length gate to avoid allocation overhead during chat scrolling.
-                if (raw.length > 16 || raw.length < 4) return@Hooker chain.proceed()
+                val match = EditedBadgeMatcher.findMatch(raw) ?: return@Hooker chain.proceed()
                 val cfg = ctx.config().normalized()
                 val iface = cfg.interfaceConfig
                 if (cfg.masterEnabled != true || iface?.editedMessageStylingEnabled != true) {
                     return@Hooker chain.proceed()
                 }
-                val text = raw.toString().trim()
-                if (text.lowercase() !in EDITED_TOKENS) return@Hooker chain.proceed()
-                val styled = SpannableStringBuilder(text)
+                val styled = SpannableStringBuilder(raw)
                 when (iface.editedMessageStyleVariant) {
                     "pill" -> {
                         styled.setSpan(
                             BackgroundColorSpan(Color.argb(56, 0, 122, 255)),
-                            0,
-                            styled.length,
+                            match.start,
+                            match.end,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                         styled.setSpan(
                             ForegroundColorSpan(Color.parseColor("#0A84FF")),
-                            0,
-                            styled.length,
+                            match.start,
+                            match.end,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                     }
                     "italic_badge" -> {
                         styled.setSpan(
                             StyleSpan(Typeface.BOLD_ITALIC),
-                            0,
-                            styled.length,
+                            match.start,
+                            match.end,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                     }
                     else -> {
                         styled.setSpan(
                             StyleSpan(Typeface.BOLD),
-                            0,
-                            styled.length,
+                            match.start,
+                            match.end,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                     }
@@ -331,7 +319,7 @@ object InterfaceHooks {
         }
     }
 
-    private fun applyIosChrome(activity: Activity, cfg: ConfigSchema) {
+    internal fun applyIosChrome(activity: Activity, cfg: ConfigSchema) {
         val iface = cfg.interfaceConfig ?: return
         if (iface.iosThemeEnabled != true) return
         val window = activity.window ?: return
@@ -360,26 +348,69 @@ object InterfaceHooks {
     }
 
     /**
-     * Overlays go into window.decorView, a real FrameLayout, never into
-     * android.R.id.content: WhatsApp's content root is not guaranteed to be a
-     * FrameLayout, and converted LayoutParams lose gravity, dropping the
-     * overlay into WhatsApp's layout flow where it can cover/push the bottom
-     * navigation and swallow its touches (unpressable Home menu report).
+     * Applies iOS background tint to the WhatsApp Toolbar when header customization or iOS theme is enabled.
      */
+    private fun applyHeaderChrome(activity: Activity, cfg: ConfigSchema) {
+        val iface = cfg.interfaceConfig ?: return
+        if (iface.iosThemeEnabled != true && iface.headerCustomizationEnabled != true) return
+        val decor = activity.window?.decorView ?: return
+        decor.post {
+            runCatching {
+                val toolbar = findToolbarView(decor) ?: return@runCatching
+                val dark = iface.darkThemeEnabled == true || iface.activeThemeName == "ios_oled_black"
+                val bg = when {
+                    iface.activeThemeName == "ios_oled_black" -> Color.parseColor("#000000")
+                    iface.activeThemeName == "ios_emerald" && dark -> Color.parseColor("#071410")
+                    iface.activeThemeName == "ios_emerald" -> Color.parseColor("#EDF7F2")
+                    iface.activeThemeName == "ios_minimal_gray" && dark -> Color.parseColor("#111216")
+                    iface.activeThemeName == "ios_minimal_gray" -> Color.parseColor("#EFEFF4")
+                    dark -> Color.parseColor("#0B0B0D")
+                    else -> Color.parseColor("#F2F2F7")
+                }
+                toolbar.setBackgroundColor(bg)
+            }
+        }
+    }
+
+    private fun findToolbarView(root: View): ViewGroup? {
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 400) {
+            val view = queue.removeFirst()
+            visited++
+            val name = view.javaClass.name
+            if (view is ViewGroup &&
+                (name.contains("Toolbar") || name.endsWith("WDSToolbar"))
+            ) {
+                return view
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    queue.add(view.getChildAt(i))
+                }
+            }
+        }
+        return null
+    }
+
     private fun overlayRoot(activity: Activity): FrameLayout? =
         activity.window?.decorView as? FrameLayout
 
     @SuppressLint("SetTextI18n")
     private fun applyStatusBlurOverlay(activity: Activity, cfg: ConfigSchema, ctx: HookInstallContext) {
         val iface = cfg.interfaceConfig ?: return
-        val decor = activity.window?.decorView ?: return
+        val contentRoot = activity.findViewById<View>(android.R.id.content)
+            ?: activity.window?.decorView
+            ?: return
         val root = overlayRoot(activity) ?: return
         val intensity = (iface.statusViewBlurIntensity ?: 40).coerceIn(0, 100)
         val initialBlurOn = iface.statusViewBlurEnabled == true && intensity > 0
 
+        // Blur android.R.id.content (not decorView) so the Blur ON/OFF pill in decorView stays sharp.
         fun applyBlur(enabled: Boolean) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                decor.setRenderEffect(
+                contentRoot.setRenderEffect(
                     if (enabled) {
                         val radius = (intensity / 4f).coerceAtLeast(2f)
                         RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
@@ -388,7 +419,7 @@ object InterfaceHooks {
                     },
                 )
             } else {
-                decor.alpha = if (enabled) 1f - (intensity / 360f) else 1f
+                contentRoot.alpha = if (enabled) 1f - (intensity / 360f) else 1f
             }
         }
 
@@ -436,56 +467,7 @@ object InterfaceHooks {
         pill.bringToFront()
     }
 
-    @SuppressLint("SetTextI18n")
-    private fun ensureQuickSettingsPill(activity: Activity, cfg: ConfigSchema) {
-        val root = overlayRoot(activity) ?: return
-        if (root.findViewWithTag<View>(SHORTCUT_TAG) != null) return
-        val ref = WeakReference(activity)
-        val density = activity.resources.displayMetrics.density
-        val accentHex = if (cfg.interfaceConfig?.activeThemeName == "ios_emerald") "#248A3D" else "#007AFF"
-        val button = TextView(activity).apply {
-            tag = SHORTCUT_TAG
-            text = "WPIOS"
-            textSize = 10f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 999f
-                setColor(Color.parseColor(accentHex))
-                setStroke((1 * density).toInt().coerceAtLeast(1), Color.argb(110, 255, 255, 255))
-            }
-            elevation = 8f * density
-            contentDescription = "Open WPIOS"
-            setOnClickListener {
-                val act = ref.get() ?: return@setOnClickListener
-                val launch = act.packageManager.getLaunchIntentForPackage(ProviderContract.CONTROLLER_PACKAGE)
-                    ?: act.packageManager.getLaunchIntentForPackage("${ProviderContract.CONTROLLER_PACKAGE}.debug")
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { act.startActivity(launch) }
-                }
-            }
-        }
-        val lp = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            gravity = Gravity.END or Gravity.BOTTOM
-            marginEnd = (16 * density).toInt()
-            // 148dp clears the bottom navigation (~56dp) and the FAB above it
-            // (~72-128dp); the old 98dp sat on top of the FAB/menu area.
-            bottomMargin = (148 * density).toInt()
-        }
-        root.addView(button, lp)
-        button.bringToFront()
-    }
-
-    private fun removeQuickSettingsPill(activity: Activity) {
-        // Search the parent overlays are added to (decorView), plus the legacy
-        // content root so a pill left by an older generation is also removed.
+    private fun removeLegacyQuickSettingsPill(activity: Activity) {
         overlayRoot(activity)?.let { root ->
             root.findViewWithTag<View>(SHORTCUT_TAG)?.let { root.removeView(it) }
         }

@@ -18,7 +18,7 @@ data class ControllerPrefs(
     val lastChannelTransitionReason: String = "initialized",
     val activeChannelName: String = "provider",
     val languageTag: String = "system",
-    val darkMode: Boolean = false,
+    val darkMode: Boolean = true,
     val reduceMotion: Boolean = false,
     val hideChatAttemptCount: Int = 0,
     val appLockAttemptCount: Int = 0,
@@ -36,10 +36,12 @@ class AppPrefsStore(private val context: Context) {
         val ACTIVE_CHANNEL = stringPreferencesKey("active_channel")
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val DARK_MODE = booleanPreferencesKey("dark_mode")
+        val DARK_DEFAULT_MIGRATED_V203 = booleanPreferencesKey("dark_default_migrated_v203")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
     }
 
     val prefsFlow: Flow<ControllerPrefs> = context.controllerPrefsDataStore.data.map { p ->
+        val darkMigrated = p[Keys.DARK_DEFAULT_MIGRATED_V203] ?: false
         ControllerPrefs(
             onboardingCompleted = p[Keys.ONBOARDING_DONE] ?: false,
             rootOptedIn = p[Keys.ROOT_OPTED_IN] ?: false,
@@ -47,9 +49,18 @@ class AppPrefsStore(private val context: Context) {
             lastChannelTransitionReason = p[Keys.LAST_CHANNEL_REASON] ?: "initialized",
             activeChannelName = p[Keys.ACTIVE_CHANNEL] ?: "provider",
             languageTag = p[Keys.LANGUAGE_TAG] ?: "system",
-            darkMode = p[Keys.DARK_MODE] ?: false,
+            darkMode = if (darkMigrated) (p[Keys.DARK_MODE] ?: true) else true,
             reduceMotion = p[Keys.REDUCE_MOTION] ?: false,
         )
+    }
+
+    suspend fun ensureDarkDefaultMigrated() {
+        context.controllerPrefsDataStore.edit { p ->
+            if (p[Keys.DARK_DEFAULT_MIGRATED_V203] != true) {
+                p[Keys.DARK_MODE] = true
+                p[Keys.DARK_DEFAULT_MIGRATED_V203] = true
+            }
+        }
     }
 
     suspend fun snapshot(): ControllerPrefs = prefsFlow.first()
@@ -78,7 +89,10 @@ class AppPrefsStore(private val context: Context) {
     }
 
     suspend fun setDarkMode(dark: Boolean) {
-        context.controllerPrefsDataStore.edit { it[Keys.DARK_MODE] = dark }
+        context.controllerPrefsDataStore.edit {
+            it[Keys.DARK_MODE] = dark
+            it[Keys.DARK_DEFAULT_MIGRATED_V203] = true
+        }
     }
 
     suspend fun setReduceMotion(reduce: Boolean) {

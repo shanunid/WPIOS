@@ -38,19 +38,22 @@ object IosHomePilot {
     private const val DIAG_TAG = "wpios_ios_diag_pill"
     private const val MAX_DUMP_DEPTH = 12
     private const val MAX_DUMP_NODES = 400
-    private const val MAX_SEARCH_NODES = 800
+    private const val MAX_SEARCH_NODES = 8000
     private const val DUMP_LINES_PER_LOG = 40
 
     private data class TabSpec(val label: String, val keywords: List<String>, val iconKind: Int)
 
+    private data class NavLookupResult(val nav: View?, val visited: Int, val source: String)
+
     // Fallback labels match stock WhatsApp's Indonesian locale; when the stock
-    // tab target carries visible text, that text is reused instead (see
-    // stockLabelText). Keywords cover English + Indonesian locales.
+    // tab target carries visible text, that text is reused instead. Keywords
+    // cover English + Indonesian locales, including the optional 5th Settings tab.
     private val TABS = listOf(
         TabSpec("Chat", listOf("chat", "chats", "obrolan"), TabIconView.KIND_CHAT),
         TabSpec("Pembaruan", listOf("pembaruan", "updates", "status"), TabIconView.KIND_UPDATES),
         TabSpec("Komunitas", listOf("komunitas", "communities"), TabIconView.KIND_COMMUNITIES),
         TabSpec("Panggilan", listOf("panggilan", "calls", "telepon"), TabIconView.KIND_CALLS),
+        TabSpec("Pengaturan", listOf("pengaturan", "setelan", "settings", "alat", "tools"), TabIconView.KIND_SETTINGS),
     )
 
     private class PilotState(val dark: Boolean) {
@@ -62,6 +65,7 @@ object IosHomePilot {
         var barBottomOffset: Int = 0
         var stockHidden: Boolean = false
         var switchVerified: Boolean = false
+        var activeSpecs: List<TabSpec> = TABS.take(4)
         val tabViews = mutableListOf<Pair<TabIconView, TextView>>()
         val tabTargets = HashMap<Int, WeakReference<View>>()
     }
@@ -265,9 +269,10 @@ object IosHomePilot {
     // -------------------------------------------------------------- tab bar
 
     private fun isDark(activity: Activity, cfg: ConfigSchema): Boolean {
-        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        val explicit = cfg.interfaceConfig?.darkThemeEnabled
+        if (explicit != null) return explicit
+        return (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        return night || cfg.interfaceConfig?.darkThemeEnabled == true
     }
 
     private fun ensureTabBar(activity: Activity, cfg: ConfigSchema, ctx: HookInstallContext) {
@@ -308,31 +313,33 @@ object IosHomePilot {
         val stray = root.findViewWithTag<View>(TAB_BAR_TAG)
         if (stray != null) {
             root.removeView(stray)
-            findStockNav(root, density)?.let { nav ->
+            findStockNav(root, density).nav?.let { nav ->
                 if (nav.visibility == View.INVISIBLE) nav.visibility = View.VISIBLE
             }
         }
 
         // Fail-open: without a located stock nav we cannot know what our bar
         // would cover, so inject nothing and leave the stock UI untouched.
-        val stockNav = findStockNav(root, density) ?: run {
+        val lookup = findStockNav(root, density)
+        val stockNav = lookup.nav ?: run {
             val labels = countTabLabels(root)
             ctx.logWarn(
-                "ios pilot state=failed reason=nav_not_found labelsFound=$labels/4; " +
-                    "tab bar not injected",
+                "ios pilot state=failed reason=nav_not_found labelsFound=$labels/${TABS.size} " +
+                    "visited=${lookup.visited}; tab bar not injected",
             )
-            showDiagnostic(activity, "WPIOS UI: nav not found ($labels/4)")
+            showDiagnostic(activity, "WPIOS UI: nav not found ($labels, n=${lookup.visited})")
             synchronized(states) { states.remove(activity) }
             return
         }
         state.stockNav = WeakReference(stockNav)
         state.stockNavOriginalVisibility = stockNav.visibility
         cacheTabTargets(state, stockNav)
-        state.selectedIndex = detectSelectedIndex(state)
+        val activeTabs = state.activeSpecs
+        state.selectedIndex = detectSelectedIndex(state, stockNav)
         // Hide the stock nav only if every tab has a clickable stock target to
         // forward to. Otherwise keep it visible and park our bar above it, so
         // the Home menu stays pressable no matter what.
-        val canSwitchAll = TABS.indices.all { index ->
+        val canSwitchAll = activeTabs.indices.isNotEmpty() && activeTabs.indices.all { index ->
             state.tabTargets[index]?.get()?.let { clickableSelfOrAncestor(it) } != null
         }
         state.stockHidden = canSwitchAll
@@ -368,7 +375,7 @@ object IosHomePilot {
         }
 
         val activityRef = WeakReference(activity)
-        TABS.forEachIndexed { index, spec ->
+        activeTabs.forEachIndexed { index, spec ->
             val icon = TabIconView(activity, spec.iconKind).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
@@ -479,7 +486,8 @@ object IosHomePilot {
         ctx.registry.incrementIntercept("interface.ios_theme")
         ctx.logInfo(
             "ios pilot state=${if (state.stockHidden) "active" else "parked"} " +
-                "dark=$dark targets=${state.tabTargets.size}/4 " +
+                "source=${lookup.source} visited=${lookup.visited} dark=$dark " +
+                "targets=${state.tabTargets.size}/${activeTabs.size} " +
                 "stockHidden=${state.stockHidden}",
         )
     }
@@ -502,8 +510,11 @@ object IosHomePilot {
                 if (nav != null) cacheTabTargets(state, nav)
                 if (state.tabTargets[index]?.get() == null && root != null) {
                     // Stock nav may have been rebuilt; search the whole hierarchy once.
-                    findTabTarget(root, TABS[index])?.let {
-                        state.tabTargets[index] = WeakReference(it)
+                    val spec = state.activeSpecs.getOrNull(index)
+                    if (spec != null) {
+                        findTabTarget(root, spec)?.let {
+                            state.tabTargets[index] = WeakReference(it)
+                        }
                     }
                 }
                 target = state.tabTargets[index]?.get()
@@ -545,10 +556,11 @@ object IosHomePilot {
         bar.postDelayed({
             runCatching {
                 if (state.switchVerified) return@runCatching
-                val desc = target?.contentDescription?.toString()?.lowercase().orEmpty()
-                val selected = target?.isSelected == true || target?.isActivated == true ||
-                    clickable?.isSelected == true || clickable?.isActivated == true ||
-                    "selected" in desc || "dipilih" in desc
+                val selected = isTabViewSelected(target, clickable, state.stockNav?.get()) ||
+                    run {
+                        val desc = target?.contentDescription?.toString()?.lowercase().orEmpty()
+                        "selected" in desc || "dipilih" in desc
+                    }
                 if (selected) {
                     state.switchVerified = true
                     ctx.logInfo("ios pilot tab switching verified index=$index")
@@ -593,44 +605,157 @@ object IosHomePilot {
 
     // ------------------------------------------------------- stock nav hunt
 
-    private fun findStockNav(root: ViewGroup, density: Float): View? {
+    /**
+     * Iterative BFS over decorView (no recursion limit, up to MAX_SEARCH_NODES).
+     * Prefers verified WhatsApp 2.27.1.71 bottom-bar classes (WDSBottomBar /
+     * HomeLegacyBottomNavigationView / X.1N4 / X.1N2) before falling back to
+     * bottom-docked structural/keyword matching.
+     */
+    private fun findStockNav(root: ViewGroup, density: Float): NavLookupResult {
+        val queue = ArrayDeque<View>()
+        queue.add(root)
         val rootLoc = IntArray(2)
         root.getLocationOnScreen(rootLoc)
         val rootBottom = rootLoc[1] + root.height
-        var best: View? = null
+        var bestFallback: View? = null
         var bestScore = 0
         var visited = 0
 
-        fun walk(view: View) {
-            if (visited >= MAX_SEARCH_NODES) return
+        while (queue.isNotEmpty() && visited < MAX_SEARCH_NODES) {
+            val view = queue.removeFirst()
             visited++
-            if (view is ViewGroup && view !== root && view.tag != TAB_BAR_TAG &&
-                view.visibility != View.GONE && view.width > root.width * 0.7f &&
-                view.height in (40 * density).toInt()..(120 * density).toInt()
-            ) {
-                val loc = IntArray(2)
-                view.getLocationOnScreen(loc)
-                val bottomGap = rootBottom - (loc[1] + view.height)
-                if (bottomGap in 0..(140 * density).toInt()) {
-                    val score = TABS.count { findTabTarget(view, it) != null }
-                    if (score >= 3 && score > bestScore) {
-                        best = view
-                        bestScore = score
+            if (view !== root && view.tag == TAB_BAR_TAG) continue
+            if (view is ViewGroup && view !== root && view.visibility != View.GONE) {
+                if (SignatureScanner.isBottomBarViewClass(view.javaClass) &&
+                    view.width > root.width * 0.5f &&
+                    view.height > 0
+                ) {
+                    return NavLookupResult(view, visited, "class:${view.javaClass.simpleName}")
+                }
+                if (view.width > root.width * 0.7f &&
+                    view.height in (40 * density).toInt()..(130 * density).toInt()
+                ) {
+                    val loc = IntArray(2)
+                    view.getLocationOnScreen(loc)
+                    val bottomGap = rootBottom - (loc[1] + view.height)
+                    if (bottomGap in 0..(160 * density).toInt()) {
+                        val kwScore = TABS.count { findTabTarget(view, it) != null }
+                        val directCount = extractDirectTabChildren(view).size
+                        val score = maxOf(kwScore, if (directCount in 3..6) directCount else 0)
+                        if (score >= 3 && score > bestScore) {
+                            bestFallback = view
+                            bestScore = score
+                        }
                     }
                 }
             }
-            if (view is ViewGroup) {
-                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            if (view is ViewGroup && view.visibility != View.GONE) {
+                for (i in 0 until view.childCount) {
+                    queue.add(view.getChildAt(i))
+                }
             }
         }
-        walk(root)
-        return best
+        return NavLookupResult(bestFallback, visited, if (bestFallback != null) "fallback:$bestScore" else "none")
+    }
+
+    /**
+     * Extracts the ordered clickable tab item views (`X.1Ql` children inside `X.1Ok`)
+     * directly from a WDSBottomBar / NavigationBarView hierarchy, independent of locale.
+     */
+    private fun extractDirectTabChildren(nav: View): List<View> {
+        // First try WDSBottomBar / X.1N2.getMenuView() via reflection.
+        val menuView = runCatching {
+            val m = nav.javaClass.getMethod("getMenuView")
+            m.invoke(nav) as? ViewGroup
+        }.getOrNull()
+        val searchRoot = menuView ?: (nav as? ViewGroup) ?: return emptyList()
+
+        val queue = ArrayDeque<ViewGroup>()
+        queue.add(searchRoot)
+        var hops = 0
+        while (queue.isNotEmpty() && hops < 16) {
+            val group = queue.removeFirst()
+            hops++
+            val clickableChildren = mutableListOf<View>()
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                if (child.visibility != View.GONE && child.isClickable) {
+                    clickableChildren.add(child)
+                }
+            }
+            if (clickableChildren.size in 3..6) {
+                return clickableChildren
+            }
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                if (child is ViewGroup && child.visibility != View.GONE) {
+                    queue.add(child)
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    private fun extractViewTexts(root: View): List<String> {
+        val texts = mutableListOf<String>()
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 40) {
+            val v = queue.removeFirst()
+            visited++
+            (v as? TextView)?.text?.toString()?.trim()
+                ?.takeIf { it.isNotEmpty() && it.any { ch -> ch.isLetter() } }
+                ?.let { texts.add(it) }
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+        }
+        return texts
+    }
+
+    private fun matchTabSpec(view: View, fallbackIndex: Int): TabSpec {
+        val desc = view.contentDescription?.toString()?.trim()?.lowercase().orEmpty()
+        val texts = extractViewTexts(view).map { it.lowercase() }
+        for (spec in TABS) {
+            if (spec.keywords.any { kw ->
+                    desc == kw || desc.startsWith("$kw ") || desc.startsWith("$kw,") ||
+                        texts.any { t -> t == kw || t.startsWith("$kw ") }
+                }
+            ) {
+                return spec
+            }
+        }
+        return TABS.getOrElse(fallbackIndex) {
+            TabSpec(
+                label = "Tab ${fallbackIndex + 1}",
+                keywords = emptyList(),
+                iconKind = fallbackIndex.coerceAtMost(TabIconView.KIND_SETTINGS),
+            )
+        }
     }
 
     private fun cacheTabTargets(state: PilotState, nav: View) {
-        TABS.forEachIndexed { index, spec ->
-            findTabTarget(nav, spec)?.let { state.tabTargets[index] = WeakReference(it) }
+        state.tabTargets.clear()
+        val directChildren = extractDirectTabChildren(nav)
+        if (directChildren.size >= 3) {
+            val specs = mutableListOf<TabSpec>()
+            directChildren.forEachIndexed { idx, child ->
+                specs.add(matchTabSpec(child, idx))
+                state.tabTargets[idx] = WeakReference(child)
+            }
+            state.activeSpecs = specs
+            return
         }
+        val matched = mutableListOf<TabSpec>()
+        TABS.forEach { spec ->
+            val target = findTabTarget(nav, spec)
+            if (target != null) {
+                state.tabTargets[matched.size] = WeakReference(target)
+                matched.add(spec)
+            }
+        }
+        state.activeSpecs = if (matched.size >= 3) matched else TABS.take(4)
     }
 
     /**
@@ -640,27 +765,34 @@ object IosHomePilot {
      */
     private fun stockLabelText(state: PilotState, index: Int, spec: TabSpec): String {
         val target = state.tabTargets[index]?.get() ?: return spec.label
-        val texts = mutableListOf<String>()
-        fun walk(view: View) {
-            if (texts.size >= 8) return
-            (view as? TextView)?.text?.toString()?.trim()
-                ?.takeIf { it.isNotEmpty() && it.any { ch -> ch.isLetter() } }
-                ?.let { texts.add(it) }
-            if (view is ViewGroup) {
-                for (i in 0 until view.childCount) walk(view.getChildAt(i))
-            }
-        }
-        walk(target)
+        val texts = extractViewTexts(target)
         return texts.firstOrNull { text ->
             spec.keywords.any { keyword -> text.lowercase() == keyword }
         } ?: texts.firstOrNull { it.length in 2..24 } ?: spec.label
     }
 
-    private fun detectSelectedIndex(state: PilotState): Int {
+    private fun isTabViewSelected(target: View?, clickable: View?, stockNav: View?): Boolean {
+        if (target?.isSelected == true || target?.isActivated == true ||
+            clickable?.isSelected == true || clickable?.isActivated == true
+        ) {
+            return true
+        }
+        val selectedId = runCatching {
+            stockNav?.javaClass?.getMethod("getSelectedItemId")?.invoke(stockNav) as? Int
+        }.getOrNull() ?: return false
+        val itemId = runCatching {
+            val itemData = target?.javaClass?.getMethod("getItemData")?.invoke(target)
+                ?: clickable?.javaClass?.getMethod("getItemData")?.invoke(clickable)
+            itemData?.javaClass?.getMethod("getItemId")?.invoke(itemData) as? Int
+        }.getOrNull()
+        return itemId != null && itemId == selectedId
+    }
+
+    private fun detectSelectedIndex(state: PilotState, stockNav: View?): Int {
         for ((index, ref) in state.tabTargets) {
             val view = ref.get() ?: continue
             val desc = view.contentDescription?.toString()?.lowercase().orEmpty()
-            if (view.isSelected || view.isActivated ||
+            if (isTabViewSelected(view, clickableSelfOrAncestor(view), stockNav) ||
                 "selected" in desc || "dipilih" in desc
             ) {
                 return index
@@ -766,6 +898,22 @@ object IosHomePilot {
                     rect.set(w * 0.46f, h * 0.58f, w * 0.88f, h * 0.94f)
                     canvas.drawArc(rect, 180f, 180f, false, paint)
                 }
+                KIND_SETTINGS -> {
+                    canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.16f, paint)
+                    canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.30f, paint)
+                    for (angleDeg in 0 until 360 step 45) {
+                        val rad = Math.toRadians(angleDeg.toDouble())
+                        val cos = Math.cos(rad).toFloat()
+                        val sin = Math.sin(rad).toFloat()
+                        canvas.drawLine(
+                            w * 0.5f + cos * w * 0.30f,
+                            h * 0.5f + sin * h * 0.30f,
+                            w * 0.5f + cos * w * 0.40f,
+                            h * 0.5f + sin * h * 0.40f,
+                            paint,
+                        )
+                    }
+                }
                 else -> {
                     // Phone handset: thick arc with end caps.
                     rect.set(w * 0.16f, h * 0.10f, w * 0.84f, h * 0.78f)
@@ -781,6 +929,7 @@ object IosHomePilot {
             const val KIND_UPDATES = 1
             const val KIND_COMMUNITIES = 2
             const val KIND_CALLS = 3
+            const val KIND_SETTINGS = 4
         }
     }
 }
