@@ -1,0 +1,31 @@
+# Build outputs
+*.apk
+*.aab
+*.dex
+*.class
+build/
+.gradle/
+local.properties
+
+# Keystores and signing secrets — NEVER commit
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+.env
+.env.*
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local source APKs (do not commit proprietary binaries)
+SRC/
