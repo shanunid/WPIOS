@@ -1,5 +1,6 @@
 package com.mbios.line.xposed
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -90,6 +91,8 @@ class WpiosXposedEntry : IXposedHookLoadPackage, IXposedHookZygoteInit {
         }
     }
 
+    // >= TIRAMISU passes Context.RECEIVER_EXPORTED for cross-process reload pings; no payload is trusted.
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun registerHotReloadReceiver(app: Application) {
         if (reloadReceiverInstalled) return
         val filter = IntentFilter(ProviderContract.ACTION_CONFIG_UPDATED)

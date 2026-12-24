@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mbios.line.data.schema.ConfigSchema
@@ -117,8 +118,8 @@ fun WpiosBrandMark(
  */
 @Composable
 fun IosInsetSection(
-    header: String? = null,
     modifier: Modifier = Modifier,
+    header: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = WpiosTokens.colors
@@ -234,7 +235,7 @@ fun IosSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffset)
+                    .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                     .size(26.dp)
                     .shadow(2.dp, CircleShape)
                     .clip(CircleShape)
@@ -462,10 +463,10 @@ fun IosLiveChatPreview(
 @Composable
 fun IosPinPad(
     enteredLength: Int,
-    maxLength: Int = 4,
     onDigit: (String) -> Unit,
     onBackspace: () -> Unit,
     modifier: Modifier = Modifier,
+    maxLength: Int = 4,
 ) {
     val colors = WpiosTokens.colors
     Column(

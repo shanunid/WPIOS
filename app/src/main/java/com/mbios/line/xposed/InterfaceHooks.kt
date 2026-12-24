@@ -1,5 +1,6 @@
 package com.mbios.line.xposed
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -230,6 +231,8 @@ object InterfaceHooks {
         window.navigationBarColor = bg
     }
 
+    // "iOS" is a non-translatable brand badge injected inside WhatsApp's process (no host R.string).
+    @SuppressLint("SetTextI18n")
     private fun ensureQuickSettingsButton(activity: Activity) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         if (root.findViewWithTag<View>(SHORTCUT_TAG) != null) return
