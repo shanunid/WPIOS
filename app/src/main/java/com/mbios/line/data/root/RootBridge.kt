@@ -1,5 +1,6 @@
 package com.mbios.line.data.root
 
+import android.os.Environment
 import com.mbios.line.core.ErrorCodes
 import com.mbios.line.core.ProviderContract
 import com.mbios.line.core.TargetVersion
@@ -232,7 +233,8 @@ class LibsuRootBridge : RootBridge {
     ): Boolean {
         if (!requireOptIn("applyGalleryHideNomedia", optedIn)) return false
         val shell = getAvailableShell("applyGalleryHideNomedia") ?: return false
-        val base = "/sdcard/Android/media/${TargetVersion.TARGET_PACKAGE}/WhatsApp/Media"
+        val storageRoot = Environment.getExternalStorageDirectory().absolutePath
+        val base = "$storageRoot/Android/media/${TargetVersion.TARGET_PACKAGE}/WhatsApp/Media"
         val folders = buildList {
             if (filter.images == true) add("WhatsApp Images")
             if (filter.videos == true) add("WhatsApp Video")
@@ -254,8 +256,9 @@ class LibsuRootBridge : RootBridge {
     override fun saveWhatsAppStatuses(optedIn: Boolean): Int {
         if (!requireOptIn("saveWhatsAppStatuses", optedIn)) return -1
         val shell = getAvailableShell("saveWhatsAppStatuses") ?: return -1
-        val src = "/sdcard/Android/media/${TargetVersion.TARGET_PACKAGE}/WhatsApp/Media/.Statuses"
-        val dst = "/sdcard/Pictures/WPIOS Status"
+        val storageRoot = Environment.getExternalStorageDirectory().absolutePath
+        val src = "$storageRoot/Android/media/${TargetVersion.TARGET_PACKAGE}/WhatsApp/Media/.Statuses"
+        val dst = "$storageRoot/Pictures/WPIOS Status"
         val cmd = "mkdir -p ${ProviderContract.shellQuote(dst)} && " +
             "if [ -d ${ProviderContract.shellQuote(src)} ]; then " +
             "cp -n ${ProviderContract.shellQuote(src)}/* ${ProviderContract.shellQuote(dst)}/ 2>/dev/null || true; " +

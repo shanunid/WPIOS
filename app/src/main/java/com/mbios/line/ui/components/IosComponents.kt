@@ -361,8 +361,8 @@ fun IphoneFrameMockup(
     onlineLabel: String,
     hiddenLabel: String,
     typingPlaceholder: String,
-    previewMode: String = "chat",
     modifier: Modifier = Modifier,
+    previewMode: String = "chat",
 ) {
     val norm = config.normalized()
     val iface = norm.interfaceConfig!!

@@ -116,6 +116,7 @@ class WpiosXposedEntry : XposedModule() {
         }
     }
 
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun resolveCurrentApplication(): Application? = runCatching {
         val at = Class.forName("android.app.ActivityThread")
         val method = at.getDeclaredMethod("currentApplication").apply { isAccessible = true }

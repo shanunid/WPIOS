@@ -175,7 +175,7 @@
     <string name="feat_ios_theme_tip">Memporting preset tampilan iOS MBWhatsApp ke WhatsApp biasa.</string>
     <string name="feat_status_blur_title">Efek blur tampilan status</string>
     <string name="feat_status_blur_desc">Efek blur di latar status dengan intensitas fleksibel.</string>
-    <string name="feat_status_blur_tip">Atur slider 0–100% atau tekan Nonaktifkan.</string>
+    <string name="feat_status_blur_tip" formatted="false">Atur slider 0–100% atau tekan Nonaktifkan.</string>
     <string name="feat_conv_preview_title">Pratinjau percakapan</string>
     <string name="feat_conv_preview_desc">Intip obrolan saat tekan lama tanpa membukanya.</string>
     <string name="feat_conv_preview_tip">Mencegah perpindahan penuh ke ruang chat.</string>
