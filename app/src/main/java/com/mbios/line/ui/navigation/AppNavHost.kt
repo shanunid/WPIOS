@@ -1,5 +1,8 @@
 package com.mbios.line.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +37,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -42,14 +46,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mbios.line.R
+import com.mbios.line.data.channel.ApplyState
 import com.mbios.line.data.schema.FeatureCategory
 import com.mbios.line.ui.about.AboutScreen
+import com.mbios.line.ui.components.FloatingApplyBar
 import com.mbios.line.ui.features.FeaturesScreen
 import com.mbios.line.ui.home.HomeScreen
 import com.mbios.line.ui.onboarding.OnboardingScreen
 import com.mbios.line.ui.state.ControllerUiState
 import com.mbios.line.ui.state.ControllerViewModel
 import com.mbios.line.ui.state.UiEvent
+import com.mbios.line.ui.studio.StudioScreen
 import com.mbios.line.ui.theme.WpiosTokens
 import com.mbios.line.ui.tools.LogViewerScreen
 import com.mbios.line.ui.tools.ToolsScreen
@@ -67,7 +74,8 @@ fun AppNavHost(
     val currentRoute = navBackStack?.destination?.route.orEmpty()
 
     val startDestination = if (uiState.prefs.onboardingCompleted) Routes.HOME else Routes.ONBOARDING
-    val showBottomBar = currentRoute != Routes.ONBOARDING && !currentRoute.startsWith("log_viewer")
+    val showChrome = currentRoute != Routes.ONBOARDING && !currentRoute.startsWith("log_viewer")
+    val showApplyBar = showChrome && uiState.pendingChanges.isNotEmpty()
 
     val applyFailedTemplate = stringResource(R.string.snackbar_apply_failed)
     val detailsLabel = stringResource(R.string.action_details)
@@ -104,7 +112,7 @@ fun AppNavHost(
         Scaffold(
             containerColor = colors.canvas,
             snackbarHost = {
-                Box(modifier = Modifier.padding(bottom = if (showBottomBar) 84.dp else 8.dp)) {
+                Box(modifier = Modifier.padding(bottom = if (showApplyBar) 144.dp else if (showChrome) 88.dp else 10.dp)) {
                     SnackbarHost(snackbarHostState)
                 }
             },
@@ -112,6 +120,8 @@ fun AppNavHost(
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
                 modifier = Modifier.padding(padding),
             ) {
                 composable(Routes.ONBOARDING) {
@@ -134,6 +144,13 @@ fun AppNavHost(
                             viewModel.selectCategory(category)
                             navController.navigate(Routes.featuresTab(FeatureCategory.entries.indexOf(category)))
                         },
+                        onOpenStudio = {
+                            navController.navigate(Routes.STUDIO) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onOpenLogs = { tag, query ->
                             navController.navigate(Routes.logViewer(tag, query))
                         },
@@ -154,6 +171,10 @@ fun AppNavHost(
                         viewModel.selectCategory(category)
                     }
                     FeaturesScreen(uiState = uiState, viewModel = viewModel)
+                }
+
+                composable(Routes.STUDIO) {
+                    StudioScreen(uiState = uiState, viewModel = viewModel)
                 }
 
                 composable(Routes.TOOLS) {
@@ -191,26 +212,45 @@ fun AppNavHost(
             }
         }
 
-        if (showBottomBar) {
-            Box(
+        if (showChrome) {
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                FloatingApplyBar(
+                    visible = uiState.pendingChanges.isNotEmpty(),
+                    pendingCount = uiState.pendingChanges.size,
+                    waiting = uiState.applyState is ApplyState.Waiting,
+                    canApply = uiState.versionReport.canActivate,
+                    labelText = stringResource(R.string.home_pending_title, uiState.pendingChanges.size),
+                    applyButtonText = stringResource(R.string.action_apply_short),
+                    onApply = { viewModel.applyPendingConfig() },
+                    onResetDraft = {
+                        navController.navigate(Routes.TOOLS) {
+                            popUpTo(Routes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = colors.card.copy(alpha = 0.96f),
+                    border = BorderStroke(0.6.dp, colors.cardBorder),
                     tonalElevation = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(14.dp, RoundedCornerShape(28.dp), clip = false),
+                        .shadow(16.dp, RoundedCornerShape(28.dp), clip = false),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -240,7 +280,7 @@ fun AppNavHost(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
-                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
                                 ) {
                                     Icon(
                                         imageVector = dest.icon,
@@ -253,6 +293,7 @@ fun AppNavHost(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = itemColor,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }

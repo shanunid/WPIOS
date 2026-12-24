@@ -1,23 +1,23 @@
 package com.mbios.line.xposed
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import com.mbios.line.core.ProviderContract
 import com.mbios.line.data.schema.ConfigSchema
-import de.robv.android.xposed.XSharedPreferences
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Reads ConfigSchema safely inside hooked processes with fallback order:
- * 1) Controller ContentProvider (release & debug authorities)
- * 2) LSPosed New XSharedPreferences mirror
+ * Reads ConfigSchema safely inside hooked processes using modern libxposed API 101/102 channels:
+ * 1) Framework-managed RemotePreferences (read-only inside target process, zero permission drops)
+ * 2) Controller ContentProvider fallback (for local/debug environments)
  * 3) Deterministic ConfigSchema.default()
  */
 object HookConfigReader {
-    const val PREFS_NAME = "wpios_module_config"
-    const val PREFS_KEY_JSON = "config_json"
+    const val PREFS_NAME = ProviderContract.REMOTE_PREFS_GROUP
+    const val PREFS_KEY_JSON = ProviderContract.REMOTE_KEY_CONFIG_JSON
 
     fun parseJsonSafely(rawJson: String?): ConfigSchema {
         if (rawJson.isNullOrBlank()) return ConfigSchema.default()
@@ -34,21 +34,15 @@ object HookConfigReader {
         }.getOrDefault(ConfigSchema.default())
     }
 
-    fun readFromXSharedPrefs(): ConfigSchema? = runCatching {
-        val candidatePackages = listOf(
-            ProviderContract.CONTROLLER_PACKAGE,
-            "${ProviderContract.CONTROLLER_PACKAGE}.debug",
-        )
-        for (pkg in candidatePackages) {
-            val prefs = XSharedPreferences(pkg, PREFS_NAME)
-            prefs.reload()
+    fun readFromRemotePrefs(prefs: SharedPreferences?): Pair<ConfigSchema, Long>? {
+        if (prefs == null) return null
+        return runCatching {
             val raw = prefs.getString(PREFS_KEY_JSON, null)
-            if (!raw.isNullOrBlank()) {
-                return@runCatching parseJsonSafely(raw)
-            }
-        }
-        null
-    }.getOrNull()
+            if (raw.isNullOrBlank()) return@runCatching null
+            val rev = prefs.getLong(ProviderContract.REMOTE_KEY_CONFIG_REVISION, 0L)
+            parseJsonSafely(raw) to rev
+        }.getOrNull()
+    }
 
     fun readFromProvider(context: Context): ConfigSchema? = runCatching {
         val authorities = listOf(
@@ -71,11 +65,14 @@ object HookConfigReader {
         null
     }.getOrNull()
 
-    fun loadBestEffort(context: Context?): ConfigSchema {
+    fun loadBestEffort(
+        context: Context?,
+        remotePrefs: SharedPreferences? = null,
+    ): ConfigSchema {
+        readFromRemotePrefs(remotePrefs)?.let { return it.first }
         if (context != null) {
             readFromProvider(context)?.let { return it }
         }
-        readFromXSharedPrefs()?.let { return it }
         return ConfigSchema.default()
     }
 }

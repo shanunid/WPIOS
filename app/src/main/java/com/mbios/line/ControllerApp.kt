@@ -15,6 +15,7 @@ import com.mbios.line.data.storage.BackupManager
 import com.mbios.line.data.storage.ConfigStore
 import com.mbios.line.data.storage.LockCredentialStore
 import com.mbios.line.data.version.TargetVersionChecker
+import com.mbios.line.xposed.LibxposedServiceBridge
 
 class ControllerApp : Application() {
     lateinit var configStore: ConfigStore
@@ -34,8 +35,10 @@ class ControllerApp : Application() {
 
     @Volatile
     private var receiverRegistered = false
+
     @Volatile
     var cachedLanguageTag: String = "system"
+
     private val stateReceiver = ModuleStateReceiver()
 
     override fun onCreate() {
@@ -51,18 +54,19 @@ class ControllerApp : Application() {
         rootBridge = LibsuRootBridge()
         versionChecker = TargetVersionChecker(this)
         repository = ControllerRepository(this, configStore, prefsStore, rootBridge, versionChecker)
+
+        LibxposedServiceBridge.register()
         registerStateReceiverIfNeeded()
     }
 
     fun registerStateReceiverIfNeeded() {
         if (receiverRegistered) return
         val filter = IntentFilter(ProviderContract.ACTION_MODULE_STATE)
+        // Security: ModuleStateReceiver strictly drops replies unless correlationId matches an active UUID waiter.
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
             filter,
-            ProviderContract.PERMISSION_WRITE_CONFIG,
-            null,
             ContextCompat.RECEIVER_EXPORTED,
         )
         receiverRegistered = true

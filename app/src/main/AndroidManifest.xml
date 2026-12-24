@@ -21,6 +21,7 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsamb" />
         <package android:name="com.mbios.line.module" />
+        <package android:name="org.matrix.vector.manager" />
         <package android:name="org.lsposed.manager" />
     </queries>
 
@@ -28,31 +29,15 @@
         android:name=".ControllerApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:description="@string/xposed_description"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        tools:targetApi="33"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WPIOSController">
-
-        <!-- Legacy LSPosed / Vector / Xposed API 82 module discovery metadata -->
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="@string/xposed_description" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="82" />
-        <meta-data
-            android:name="xposedscope"
-            android:resource="@array/xposed_scope" />
-        <meta-data
-            android:name="xposedsharedprefs"
-            android:value="true" />
+        android:theme="@style/Theme.WPIOSController"
+        tools:targetApi="33">
 
         <activity
             android:name=".MainActivity"
@@ -65,6 +50,7 @@
             </intent-filter>
         </activity>
 
+        <!-- Signature-protected ContentProvider for local/companion verification & fallback queries -->
         <provider
             android:name=".data.channel.ConfigProvider"
             android:authorities="${applicationId}.config"

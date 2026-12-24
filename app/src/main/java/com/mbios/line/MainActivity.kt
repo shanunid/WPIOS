@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
                 WpiosTheme(
                     darkTheme = uiState.prefs.darkMode,
                     reduceMotion = uiState.prefs.reduceMotion,
+                    accentTheme = uiState.activeAccentTheme,
                 ) {
                     AppNavHost(viewModel = vm, uiState = uiState)
                 }

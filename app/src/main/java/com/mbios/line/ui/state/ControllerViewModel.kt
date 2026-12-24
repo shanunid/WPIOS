@@ -22,11 +22,15 @@ import com.mbios.line.data.root.ModuleEnablement
 import com.mbios.line.data.schema.ConfigChange
 import com.mbios.line.data.schema.ConfigDiff
 import com.mbios.line.data.schema.ConfigSchema
-import com.mbios.line.data.schema.FeatureCategory
 import com.mbios.line.data.schema.FeatureCatalog
+import com.mbios.line.data.schema.FeatureCategory
+import com.mbios.line.data.schema.QuickPreset
 import com.mbios.line.data.storage.ControllerPrefs
 import com.mbios.line.data.storage.LockScope
 import com.mbios.line.data.version.TargetVersionReport
+import com.mbios.line.xposed.HookHealthSnapshot
+import com.mbios.line.xposed.LibxposedServiceBridge
+import com.mbios.line.xposed.LibxposedStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 sealed interface UiEvent {
     data class ApplyFailedSnackbar(val errorCode: String) : UiEvent
@@ -61,11 +66,15 @@ data class ControllerUiState(
     val applyState: ApplyState = ApplyState.Idle,
     val activeChannel: ActiveChannel = ActiveChannel.PROVIDER,
     val channelReason: String = "initialized",
-    val signatureStatus: SignatureStatus = SignatureStatus.MODULE_NOT_INSTALLED,
+    val signatureStatus: SignatureStatus = SignatureStatus.UNIFIED_MODULE,
     val moduleEnablement: ModuleEnablement = ModuleEnablement.UNKNOWN,
     val moduleReportedState: String = "unknown",
+    val hookHealth: HookHealthSnapshot = HookHealthSnapshot(),
+    val libxposedStatus: LibxposedStatus = LibxposedStatus(),
     val hotReloadSupported: Boolean = true,
+    val hotReloadRunning: Boolean = false,
     val lsposedManagerInstalled: Boolean = false,
+    val hookManagerPackage: String? = null,
     val xposedSelfActive: Boolean = false,
     val xposedApiVersion: Int = 0,
     val installedModuleVersion: String? = null,
@@ -83,7 +92,21 @@ data class ControllerUiState(
     val localBackups: List<File> = emptyList(),
     val hideChatAttempts: Int = 0,
     val appLockAttempts: Int = 0,
-)
+    val lastStatusSaveCount: Int? = null,
+    val activePresetId: String? = null,
+) {
+    val activeAccentTheme: String
+        get() = draftConfig.normalized().interfaceConfig?.activeThemeName ?: "ios_default"
+
+    fun activeCountFor(category: FeatureCategory): Pair<Int, Int> {
+        val defs = FeatureCatalog.byCategory(category)
+        val enabled = defs.count { it.isEnabled(draftConfig) }
+        return enabled to defs.size
+    }
+
+    val totalActiveFeatures: Int
+        get() = FeatureCatalog.ALL.count { it.isEnabled(draftConfig) }
+}
 
 class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
     private val _uiState = MutableStateFlow(ControllerUiState())
@@ -132,8 +155,25 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
             }
         }
         viewModelScope.launch {
+            ModuleStateHub.hookHealth.collect { hh ->
+                _uiState.update { it.copy(hookHealth = hh) }
+            }
+        }
+        viewModelScope.launch {
             ModuleStateHub.hotReloadSupported.collect { hr ->
                 _uiState.update { it.copy(hotReloadSupported = hr) }
+            }
+        }
+        viewModelScope.launch {
+            LibxposedServiceBridge.status.collect { xp ->
+                _uiState.update {
+                    it.copy(
+                        libxposedStatus = xp,
+                        xposedSelfActive = xp.bound,
+                        xposedApiVersion = xp.apiVersion,
+                        hotReloadSupported = xp.supportsHotReload || !xp.bound,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -162,11 +202,10 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
             val draft = app.configStore.readDraft()
             val version = app.repository.refreshDiagnostics(prefs.rootOptedIn)
             val backups = app.backupManager.listLocalBackups()
-            val lsposedInstalled = app.versionChecker.isLsposedManagerInstalled()
+            val mgrPkg = app.versionChecker.installedHookManagerPackage()
             val modVer = app.versionChecker.installedModuleVersion()
             val refVer = app.versionChecker.installedReferenceVersion()
-            val xpActive = com.mbios.line.xposed.ModuleBridge.isXposedActive()
-            val xpVer = com.mbios.line.xposed.ModuleBridge.xposedBridgeVersion()
+            val xp = LibxposedServiceBridge.snapshot()
             _uiState.update {
                 it.copy(
                     loaded = true,
@@ -174,9 +213,11 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     draftConfig = draft,
                     pendingChanges = ConfigDiff.compute(applied, draft),
                     versionReport = version,
-                    lsposedManagerInstalled = lsposedInstalled,
-                    xposedSelfActive = xpActive,
-                    xposedApiVersion = xpVer,
+                    lsposedManagerInstalled = mgrPkg != null,
+                    hookManagerPackage = mgrPkg,
+                    libxposedStatus = xp,
+                    xposedSelfActive = xp.bound,
+                    xposedApiVersion = xp.apiVersion,
                     installedModuleVersion = modVer,
                     referenceInstalledVersion = refVer,
                     localBackups = backups,
@@ -206,9 +247,40 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     rootCheckDenied = !granted,
                     versionReport = version,
                     referenceInstalledVersion = refVer,
-                    // Mandatory gate: only advance past Step 2 when OS root manager granted su.
                     onboardingStep = if (granted && it.onboardingStep == 1) 2 else it.onboardingStep,
                 )
+            }
+        }
+    }
+
+    fun requestTargetScope() {
+        LibxposedServiceBridge.requestTargetScope(TargetVersion.TARGET_PACKAGE) { approved, message ->
+            viewModelScope.launch {
+                refreshDiagnostics()
+                _events.emit(
+                    UiEvent.SimpleMessage(
+                        if (approved) "Scope enabled: ${TargetVersion.TARGET_PACKAGE}"
+                        else "Scope: $message",
+                    ),
+                )
+            }
+        }
+    }
+
+    fun triggerHotReload() {
+        _uiState.update { it.copy(hotReloadRunning = true) }
+        val corr = UUID.randomUUID().toString()
+        val rev = System.currentTimeMillis()
+        LibxposedServiceBridge.triggerHotReload(
+            targetPackage = TargetVersion.TARGET_PACKAGE,
+            revision = rev,
+            correlationId = corr,
+        ) { status, message ->
+            viewModelScope.launch {
+                _uiState.update { it.copy(hotReloadRunning = false) }
+                refreshDiagnostics()
+                val text = if (message.isNullOrBlank()) "Hot Reload: $status" else "Hot Reload: $status ($message)"
+                _events.emit(UiEvent.SimpleMessage(text))
             }
         }
     }
@@ -224,12 +296,16 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             val prefs = app.prefsStore.snapshot()
             val report = app.repository.refreshDiagnostics(prefs.rootOptedIn)
+            val mgrPkg = app.versionChecker.installedHookManagerPackage()
+            val xp = LibxposedServiceBridge.snapshot()
             _uiState.update {
                 it.copy(
                     versionReport = report,
-                    lsposedManagerInstalled = app.versionChecker.isLsposedManagerInstalled(),
-                    xposedSelfActive = com.mbios.line.xposed.ModuleBridge.isXposedActive(),
-                    xposedApiVersion = com.mbios.line.xposed.ModuleBridge.xposedBridgeVersion(),
+                    lsposedManagerInstalled = mgrPkg != null,
+                    hookManagerPackage = mgrPkg,
+                    libxposedStatus = xp,
+                    xposedSelfActive = xp.bound,
+                    xposedApiVersion = xp.apiVersion,
                     installedModuleVersion = app.versionChecker.installedModuleVersion(),
                     referenceInstalledVersion = app.versionChecker.installedReferenceVersion(),
                     localBackups = app.backupManager.listLocalBackups(),
@@ -238,9 +314,21 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         }
     }
 
+    fun applyPreset(preset: QuickPreset) {
+        val next = preset.apply(_uiState.value.draftConfig)
+        _uiState.update { it.copy(activePresetId = preset.id) }
+        updateDraft(next)
+        val dark = next.normalized().interfaceConfig?.darkThemeEnabled == true
+        viewModelScope.launch(Dispatchers.IO) {
+            app.prefsStore.setDarkMode(dark)
+        }
+        AppLog.i(LogTag.UI, "preset selected id=${preset.id}")
+    }
+
     fun toggleFeature(featureId: String, enabled: Boolean) {
         val definition = FeatureCatalog.findById(featureId) ?: return
         val next = definition.setEnabled(_uiState.value.draftConfig, enabled)
+        _uiState.update { it.copy(activePresetId = null) }
         updateDraft(next)
         if (featureId == "module.reduce_motion") {
             viewModelScope.launch(Dispatchers.IO) { app.prefsStore.setReduceMotion(enabled) }
@@ -263,17 +351,21 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
     }
 
     fun setDarkMode(dark: Boolean) {
-        updateDraft(_uiState.value.draftConfig.copy(
-            interfaceConfig = _uiState.value.draftConfig.normalized().interfaceConfig!!.copy(darkThemeEnabled = dark)
-        ))
+        updateDraft(
+            _uiState.value.draftConfig.copy(
+                interfaceConfig = _uiState.value.draftConfig.normalized().interfaceConfig!!.copy(darkThemeEnabled = dark),
+            ),
+        )
         viewModelScope.launch(Dispatchers.IO) { app.prefsStore.setDarkMode(dark) }
     }
 
     fun setLanguage(tag: String) {
         val normalized = LocaleHelper.normalizeTag(tag)
-        updateDraft(_uiState.value.draftConfig.copy(
-            interfaceConfig = _uiState.value.draftConfig.normalized().interfaceConfig!!.copy(languageTag = normalized)
-        ))
+        updateDraft(
+            _uiState.value.draftConfig.copy(
+                interfaceConfig = _uiState.value.draftConfig.normalized().interfaceConfig!!.copy(languageTag = normalized),
+            ),
+        )
         app.cachedLanguageTag = normalized
         viewModelScope.launch(Dispatchers.IO) { app.prefsStore.setLanguageTag(normalized) }
         LocaleHelper.applyLanguage(app, normalized)
@@ -298,8 +390,11 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     pendingChanges = ConfigDiff.compute(refreshedApplied, it.draftConfig),
                 )
             }
-            if (result is ApplyState.Failed) {
-                _events.emit(UiEvent.ApplyFailedSnackbar(result.errorCode))
+            when (result) {
+                is ApplyState.Failed -> _events.emit(UiEvent.ApplyFailedSnackbar(result.errorCode))
+                is ApplyState.Applied -> _events.emit(UiEvent.SimpleMessage("Applied live (${result.durationMs} ms)"))
+                is ApplyState.AppliedRemoteSaved -> _events.emit(UiEvent.SimpleMessage("Synced (${result.durationMs} ms)"))
+                else -> Unit
             }
         }
     }
@@ -315,8 +410,36 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         }
     }
 
+    fun saveStatusesNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val optedIn = app.prefsStore.snapshot().rootOptedIn
+            val count = app.rootBridge.saveWhatsAppStatuses(optedIn)
+            _uiState.update { it.copy(lastStatusSaveCount = count.coerceAtLeast(0)) }
+            _events.emit(
+                UiEvent.SimpleMessage(
+                    if (count >= 0) "Saved: $count files -> Pictures/WPIOS Status"
+                    else ErrorCodes.ROOT_SHELL_UNAVAILABLE,
+                ),
+            )
+        }
+    }
+
+    fun applyHideMediaNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val prefs = app.prefsStore.snapshot()
+            val priv = _uiState.value.draftConfig.normalized().privacy!!
+            val ok = app.rootBridge.applyGalleryHideNomedia(
+                optedIn = prefs.rootOptedIn,
+                hide = priv.hideMediaFromGallery == true,
+                filter = priv.hideMediaFilter!!,
+            )
+            _events.emit(UiEvent.SimpleMessage(if (ok) "Gallery .nomedia updated" else ErrorCodes.ROOT_SHELL_UNAVAILABLE))
+        }
+    }
+
     fun resetToDefaults() {
         val defaults = ConfigSchema.default()
+        _uiState.update { it.copy(activePresetId = null) }
         updateDraft(defaults)
         AppLog.i(LogTag.CONFIG, "draft reset to defaults")
     }
@@ -328,6 +451,20 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     _uiState.update { it.copy(localBackups = app.backupManager.listLocalBackups()) }
                     _events.emit(UiEvent.SimpleMessage(file.name))
                 }
+        }
+    }
+
+    fun restoreLocalBackup(file: File) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val raw = file.readText(Charsets.UTF_8)
+                ConfigSchema.decode(raw)
+            }.onSuccess { cfg ->
+                updateDraft(cfg)
+                _events.emit(UiEvent.SimpleMessage(file.name))
+            }.onFailure {
+                _events.emit(UiEvent.ApplyFailedSnackbar(ErrorCodes.CONFIG_PARSE_ERROR))
+            }
         }
     }
 
@@ -352,7 +489,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                 filesDir = app.filesDir,
                 filteredEntries = filtered,
                 targetInstalledVersion = _uiState.value.versionReport.installedVersion,
-                modulePackage = ProviderContract.MODULE_PACKAGE,
+                modulePackage = app.packageName,
                 moduleInstalledVersion = _uiState.value.installedModuleVersion,
             )
             val uri = FileProvider.getUriForFile(app, ProviderContract.FILE_PROVIDER_AUTHORITY, file)
@@ -440,11 +577,10 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
     }
 
     fun openLsposedManager() {
-        val launch = app.packageManager.getLaunchIntentForPackage(TargetVersion.LSPOSED_MANAGER_PACKAGE)
-        if (launch != null) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            app.startActivity(launch)
-        }
+        val pkg = app.versionChecker.installedHookManagerPackage() ?: return
+        val launch = app.packageManager.getLaunchIntentForPackage(pkg) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { app.startActivity(launch) }
     }
 
     private fun refreshAttemptCounters() {

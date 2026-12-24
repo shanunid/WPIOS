@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +64,7 @@ fun OnboardingScreen(
 ) {
     val colors = WpiosTokens.colors
     val tokens = WpiosTokens.components
+    val xp = uiState.libxposedStatus
 
     Scaffold(containerColor = colors.canvas) { padding ->
         Column(
@@ -73,43 +77,51 @@ fun OnboardingScreen(
         ) {
             Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceMd))
 
-            // Branded hero emblem + step dots
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceSm),
+            // Gradient hero emblem + animated step indicator
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(colors.heroStart, colors.heroMid, colors.heroEnd)))
+                    .padding(vertical = 24.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                WpiosBrandMark(size = 72.dp)
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = colors.inkPrimary,
-                )
-                Text(
-                    text = stringResource(R.string.onboarding_step_indicator, uiState.onboardingStep + 1, 4),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.accent,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceSm),
                 ) {
-                    repeat(4) { idx ->
-                        val active = idx == uiState.onboardingStep
-                        val done = idx < uiState.onboardingStep
-                        Box(
-                            modifier = Modifier
-                                .height(6.dp)
-                                .width(if (active) 24.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        active -> colors.accent
-                                        done -> colors.success
-                                        else -> colors.cardMuted
-                                    }
-                                ),
-                        )
+                    WpiosBrandMark(size = 72.dp)
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = stringResource(R.string.onboarding_step_indicator, uiState.onboardingStep + 1, 4),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(4) { idx ->
+                            val active = idx == uiState.onboardingStep
+                            val done = idx < uiState.onboardingStep
+                            Box(
+                                modifier = Modifier
+                                    .height(6.dp)
+                                    .width(if (active) 26.dp else 8.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            active -> Color.White
+                                            done -> WpiosPrimitives.Green400
+                                            else -> Color.White.copy(alpha = 0.35f)
+                                        },
+                                    ),
+                            )
+                        }
                     }
                 }
             }
@@ -146,8 +158,8 @@ fun OnboardingScreen(
                             icon = Icons.Rounded.Extension,
                             tint = WpiosPrimitives.Indigo500,
                             title = stringResource(R.string.label_xposed_status),
-                            status = if (uiState.xposedSelfActive) "API ${uiState.xposedApiVersion}" else stringResource(R.string.state_inactive),
-                            positive = uiState.xposedSelfActive,
+                            status = if (xp.bound) "API ${xp.apiVersion}" else stringResource(R.string.state_inactive),
+                            positive = xp.bound,
                         )
                         IosHairlineDivider()
                         OnboardingCheckRow(
@@ -172,6 +184,7 @@ fun OnboardingScreen(
                 }
 
                 1 -> {
+                    // Mandatory Root Gate (NO Skip button)
                     IosInsetSection(header = stringResource(R.string.onboarding_root_title)) {
                         Column(
                             modifier = Modifier.padding(tokens.cardPadding),
@@ -240,7 +253,7 @@ fun OnboardingScreen(
                             Text(
                                 text = stringResource(
                                     if (uiState.rootCheckDenied) R.string.onboarding_root_retry
-                                    else R.string.onboarding_root_grant
+                                    else R.string.onboarding_root_grant,
                                 ),
                                 style = MaterialTheme.typography.titleMedium,
                             )
@@ -274,6 +287,16 @@ fun OnboardingScreen(
                                 value = "${TargetVersion.REFERENCE_PACKAGE} (${TargetVersion.REFERENCE_VERSION})",
                                 monospace = true,
                             )
+                        }
+                    }
+
+                    if (xp.bound && !xp.isTargetInScope) {
+                        OutlinedButton(
+                            onClick = { viewModel.requestTargetScope() },
+                            shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp),
+                        ) {
+                            Text(stringResource(R.string.action_request_scope))
                         }
                     }
 
@@ -358,7 +381,7 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingCheckRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: androidx.compose.ui.graphics.Color,
+    tint: Color,
     title: String,
     status: String,
     positive: Boolean,
@@ -384,6 +407,7 @@ private fun OnboardingCheckRow(
             dotColor = if (positive) colors.success else colors.warning,
             containerColor = if (positive) colors.successContainer else colors.warningContainer,
             contentColor = if (positive) colors.success else colors.warning,
+            pulse = positive,
         )
     }
 }

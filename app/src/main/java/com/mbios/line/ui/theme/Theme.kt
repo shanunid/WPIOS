@@ -13,44 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
-private val LightColors = lightColorScheme(
-    primary = WpiosLightSemanticColors.accent,
-    onPrimary = WpiosLightSemanticColors.onAccent,
-    primaryContainer = WpiosLightSemanticColors.accentContainer,
-    onPrimaryContainer = WpiosLightSemanticColors.onAccentContainer,
-    secondary = WpiosLightSemanticColors.secondary,
-    onSecondary = WpiosLightSemanticColors.onSecondary,
-    secondaryContainer = WpiosLightSemanticColors.secondaryContainer,
-    onSecondaryContainer = WpiosLightSemanticColors.onSecondaryContainer,
-    background = WpiosLightSemanticColors.canvas,
-    onBackground = WpiosLightSemanticColors.inkPrimary,
-    surface = WpiosLightSemanticColors.card,
-    onSurface = WpiosLightSemanticColors.inkPrimary,
-    surfaceVariant = WpiosLightSemanticColors.cardMuted,
-    onSurfaceVariant = WpiosLightSemanticColors.inkSecondary,
-    outline = WpiosLightSemanticColors.divider,
-    error = WpiosLightSemanticColors.danger,
-)
-
-private val DarkColors = darkColorScheme(
-    primary = WpiosDarkSemanticColors.accent,
-    onPrimary = WpiosDarkSemanticColors.onAccent,
-    primaryContainer = WpiosDarkSemanticColors.accentContainer,
-    onPrimaryContainer = WpiosDarkSemanticColors.onAccentContainer,
-    secondary = WpiosDarkSemanticColors.secondary,
-    onSecondary = WpiosDarkSemanticColors.onSecondary,
-    secondaryContainer = WpiosDarkSemanticColors.secondaryContainer,
-    onSecondaryContainer = WpiosDarkSemanticColors.onSecondaryContainer,
-    background = WpiosDarkSemanticColors.canvas,
-    onBackground = WpiosDarkSemanticColors.inkPrimary,
-    surface = WpiosDarkSemanticColors.card,
-    onSurface = WpiosDarkSemanticColors.inkPrimary,
-    surfaceVariant = WpiosDarkSemanticColors.cardMuted,
-    onSurfaceVariant = WpiosDarkSemanticColors.inkSecondary,
-    outline = WpiosDarkSemanticColors.divider,
-    error = WpiosDarkSemanticColors.danger,
-)
-
 private val WpiosShapes = Shapes(
     small = RoundedCornerShape(WpiosPrimitives.RadiusSm),
     medium = RoundedCornerShape(WpiosPrimitives.RadiusMd),
@@ -74,6 +36,7 @@ object WpiosTokens {
 fun WpiosTheme(
     darkTheme: Boolean,
     reduceMotion: Boolean,
+    accentTheme: String = "ios_default",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -88,7 +51,51 @@ fun WpiosTheme(
         !reduceMotion && scale > 0f
     }
 
-    val semanticColors = if (darkTheme) WpiosDarkSemanticColors else WpiosLightSemanticColors
+    val semanticColors = remember(darkTheme, accentTheme) {
+        resolveSemanticColors(darkTheme = darkTheme, accentTheme = accentTheme)
+    }
+    val effectiveDark = darkTheme || accentTheme == "ios_oled_black"
+    val materialScheme = remember(semanticColors, effectiveDark) {
+        if (effectiveDark) {
+            darkColorScheme(
+                primary = semanticColors.accent,
+                onPrimary = semanticColors.onAccent,
+                primaryContainer = semanticColors.accentContainer,
+                onPrimaryContainer = semanticColors.onAccentContainer,
+                secondary = semanticColors.secondary,
+                onSecondary = semanticColors.onSecondary,
+                secondaryContainer = semanticColors.secondaryContainer,
+                onSecondaryContainer = semanticColors.onSecondaryContainer,
+                background = semanticColors.canvas,
+                onBackground = semanticColors.inkPrimary,
+                surface = semanticColors.card,
+                onSurface = semanticColors.inkPrimary,
+                surfaceVariant = semanticColors.cardMuted,
+                onSurfaceVariant = semanticColors.inkSecondary,
+                outline = semanticColors.divider,
+                error = semanticColors.danger,
+            )
+        } else {
+            lightColorScheme(
+                primary = semanticColors.accent,
+                onPrimary = semanticColors.onAccent,
+                primaryContainer = semanticColors.accentContainer,
+                onPrimaryContainer = semanticColors.onAccentContainer,
+                secondary = semanticColors.secondary,
+                onSecondary = semanticColors.onSecondary,
+                secondaryContainer = semanticColors.secondaryContainer,
+                onSecondaryContainer = semanticColors.onSecondaryContainer,
+                background = semanticColors.canvas,
+                onBackground = semanticColors.inkPrimary,
+                surface = semanticColors.card,
+                onSurface = semanticColors.inkPrimary,
+                surfaceVariant = semanticColors.cardMuted,
+                onSurfaceVariant = semanticColors.inkSecondary,
+                outline = semanticColors.divider,
+                error = semanticColors.danger,
+            )
+        }
+    }
     val componentTokens = remember { WpiosComponentTokens() }
 
     CompositionLocalProvider(
@@ -97,7 +104,7 @@ fun WpiosTheme(
         LocalComponentTokens provides componentTokens,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = materialScheme,
             typography = WpiosTypography,
             shapes = WpiosShapes,
             content = content,

@@ -1,6 +1,7 @@
 package com.mbios.line.ui.features
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -61,9 +62,9 @@ import com.mbios.line.data.schema.SubOptionKind
 import com.mbios.line.ui.components.IosHairlineDivider
 import com.mbios.line.ui.components.IosIconBadge
 import com.mbios.line.ui.components.IosInsetSection
-import com.mbios.line.ui.components.IosLiveChatPreview
 import com.mbios.line.ui.components.IosStatusPill
 import com.mbios.line.ui.components.IosSwitch
+import com.mbios.line.ui.components.IphoneFrameMockup
 import com.mbios.line.ui.state.ControllerUiState
 import com.mbios.line.ui.state.ControllerViewModel
 import com.mbios.line.ui.theme.LocalMotionEnabled
@@ -103,11 +104,25 @@ fun FeaturesScreen(
     ) {
         item {
             Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceSm))
-            Text(
-                text = stringResource(R.string.nav_features),
-                style = MaterialTheme.typography.displaySmall,
-                color = colors.inkPrimary,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.nav_features),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colors.inkPrimary,
+                )
+                Surface(color = colors.accentContainer, shape = CircleShape) {
+                    Text(
+                        text = "${uiState.totalActiveFeatures} / ${FeatureCatalog.ALL.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onAccentContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceSm))
             OutlinedTextField(
                 value = uiState.featureSearchQuery,
@@ -120,7 +135,7 @@ fun FeaturesScreen(
                     focusedContainerColor = colors.card,
                     unfocusedContainerColor = colors.card,
                     focusedBorderColor = colors.accent,
-                    unfocusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = colors.cardBorder,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -136,20 +151,38 @@ fun FeaturesScreen(
                 ) {
                     FeatureCategory.entries.forEach { category ->
                         val selected = category == uiState.selectedFeatureCategory
+                        val (activeCount, totalCount) = uiState.activeCountFor(category)
                         Surface(
                             color = if (selected) colors.accent else colors.card,
                             contentColor = if (selected) colors.onAccent else colors.inkPrimary,
                             shape = CircleShape,
+                            border = if (!selected) BorderStroke(0.5.dp, colors.cardBorder) else null,
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
+                                .defaultMinSize(minHeight = 42.dp)
                                 .clip(CircleShape)
                                 .clickable { viewModel.selectCategory(category) },
                         ) {
-                            Text(
-                                text = stringResource(category.labelRes),
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(category.labelRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Surface(
+                                    color = if (selected) Color.White.copy(alpha = 0.24f) else colors.cardMuted,
+                                    shape = CircleShape,
+                                ) {
+                                    Text(
+                                        text = "$activeCount/$totalCount",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) Color.White else colors.inkSecondary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -158,11 +191,14 @@ fun FeaturesScreen(
 
         if (query.isEmpty() && uiState.selectedFeatureCategory == FeatureCategory.INTERFACE) {
             item {
-                IosLiveChatPreview(
+                IphoneFrameMockup(
                     config = uiState.draftConfig,
                     incomingSample = stringResource(R.string.preview_msg_incoming),
                     outgoingSample = stringResource(R.string.preview_msg_outgoing),
                     editedLabel = stringResource(R.string.preview_edited_label),
+                    onlineLabel = stringResource(R.string.preview_online_label),
+                    hiddenLabel = stringResource(R.string.preview_hidden_label),
+                    typingPlaceholder = stringResource(R.string.preview_composer_hint),
                 )
             }
         }
@@ -245,6 +281,8 @@ private fun FeatureInsetRow(
         )
     }
 
+    val engineBadge = engineCapabilityLabel(def.id)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -288,12 +326,27 @@ private fun FeatureInsetRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IosStatusPill(
-                label = badgeLabel,
-                dotColor = dotColor,
-                containerColor = bgColor,
-                contentColor = txtColor,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IosStatusPill(
+                    label = badgeLabel,
+                    dotColor = dotColor,
+                    containerColor = bgColor,
+                    contentColor = txtColor,
+                )
+                if (engineBadge != null) {
+                    Surface(color = colors.cardMuted, shape = CircleShape) {
+                        Text(
+                            text = engineBadge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = onShowTooltip,
@@ -338,6 +391,35 @@ private fun FeatureInsetRow(
 }
 
 private data class Quad(val a: String, val b: Color, val c: Color, val d: Color)
+
+private fun engineCapabilityLabel(featureId: String): String? = when (featureId) {
+    "interface.ios_theme",
+    "interface.status_view_blur",
+    "interface.conversation_preview",
+    "interface.edited_message_styling",
+    "interface.custom_font",
+    "privacy.hide_blue_tick_contacts",
+    "privacy.hide_blue_tick_groups",
+    "privacy.hide_blue_tick_broadcasts",
+    "privacy.hide_second_tick_contacts",
+    "privacy.hide_second_tick_groups",
+    "privacy.hide_second_tick_broadcasts",
+    "privacy.show_blue_tick_after_reply",
+    "privacy.hide_view_status",
+    "privacy.who_can_call_me",
+    "privacy.aeroplane_mode",
+    -> "HOOK"
+    "privacy.hide_media_from_gallery",
+    "privacy.status_saver",
+    -> "ROOT"
+    "privacy.hide_typing_trigger",
+    "privacy.anti_delete_messages",
+    "privacy.anti_delete_status",
+    "privacy.disable_forward_tag",
+    "privacy.hide_online",
+    -> "MAP"
+    else -> null
+}
 
 private fun iconForFeature(def: FeatureDefinition): Pair<ImageVector, Color> = when {
     def.id.contains("blur") -> Icons.Rounded.BlurOn to WpiosPrimitives.Teal600

@@ -1,6 +1,32 @@
 # Changelog
 
-All notable changes to the MBWhatsApp LSPosed Controller (`com.mbios.line`) are documented here.
+All notable changes to WPIOS (`com.mbios.line`) are documented here.
+
+## [2.0.0] - 2026-12-24
+
+### Changed — Full `libxposed` API 101/102 & UI Overhaul
+- **Migrated from legacy Xposed API 82 to modern `libxposed` API 101/102**:
+  - Replaced `de.robv.android.xposed:api:82` with `io.github.libxposed:api:102.0.0` (`compileOnly` / `testImplementation`) and `io.github.libxposed:service:102.0.0` (`implementation`).
+  - Replaced `assets/xposed_init` and legacy `xposed*` manifest meta-data with `META-INF/xposed/module.prop` (`minApiVersion=101`, `targetApiVersion=102`, `staticScope=false`, `exceptionMode=protective`, `autoHotReload=true`), `java_init.list`, and `scope.list`.
+  - Added `android:description="@string/xposed_description"` and `<package android:name="org.matrix.vector.manager" />` to `<queries>`.
+  - Rewrote `WpiosXposedEntry` on `io.github.libxposed.api.XposedModule` with zero-restart `RemotePreferences` change listener, content-free reload ping handling, and API 102 `onHotReloading` / `onHotReloaded` lifecycle support.
+- **Fixed runtime device errors (`CHANNEL_ACK_TIMEOUT`, `companion module not installed`, `ROOT_LSPOSED_CHECK_FAILED`)**:
+  - Added `LibxposedServiceBridge` (`XposedServiceHelper`) for trusted `RemotePreferences` config sync, live scope check/request (`requestScope`), running target queries (`getRunningTargets`), and API 102 `hotReloadModule`.
+  - Fixed `SignatureVerifier` to report `UNIFIED_MODULE` in single-APK mode instead of logging missing legacy companion errors.
+  - Fixed `TargetVersionChecker.installedModuleVersion()` to return this APK's versionName instead of `"unknown"`.
+  - Fixed `RootBridge.isModuleEnabled()` to prefer live `LibxposedServiceBridge` truth and safely detect both Vector (`/data/adb/modules/vector`) and LSPosed using the real unified package name.
+  - Removed ungrantable signature-level permission check from content-free reload broadcasts and enforced active-waiter correlation ID matching in `ModuleStateReceiver`.
+  - Added `ApplyState.AppliedRemoteSaved` so saving config while WhatsApp is stopped or cached succeeds cleanly instead of showing a fake 5-second timeout error.
+- **Verified Stock WhatsApp 2.27.1.71 Hook Engine**:
+  - Added pure-Kotlin `ReceiptPolicy`, `RepliedJidTracker`, and `HookHealthParser`.
+  - Upgraded `PrivacyHooks` to hook verified `SendReadReceiptJob`, `SendPlayedReceiptJobV2`, `SendNewsletterStatusViewReceiptJob`, `SendViewReceiptJob`, `SendE2EMessageJob` (`Cqd(Context)` with dynamic fallback), `VoipActivityV2`, and `ConnectivityManager` per-app Aeroplane Mode.
+  - Upgraded `InterfaceHooks` with `StatusPlaybackActivity` GPU `RenderEffect` blur + in-app Blur ON/OFF pill, `ChatPeekFragment` rounded iOS preview card, thread-safe typography engine, multilingual edited badge styling, and Home quick-entry pill.
+  - Added root-backed `.nomedia` gallery hide and `.Statuses` saver utilities in `RootBridge`.
+- **Studio-Grade iOS 18 UI Overhaul**:
+  - Added 4 live accent/surface themes (`ios_default`, `ios_oled_black`, `ios_minimal_gray`, `ios_emerald`) that dynamically re-skin the entire WPIOS app.
+  - Added `StudioScreen` (5th bottom tab) with live iPhone bezel mockup (`IphoneFrameMockup` with Dynamic Island, Chat Room & Status Blur preview modes), visual Theme Swatch cards, Bubble Shape gallery, App Icon Canvas glyph gallery, live Status Blur slider, and Typography/Edited Badge specimen cards.
+  - Added `FloatingApplyBar` capsule, `QuickPresetCard` carousel (`PresetCatalog`), `HookHealthMeter`, `DiffComparisonRow`, `PulsingDot`, specular bordered inset cards, and active counts on category tiles & filter pills.
+  - Added `ReceiptPolicyTest`, `RepliedJidTrackerTest`, and `LibxposedMetadataTest`, and updated `XposedModuleTest`.
 
 ## [1.2.0] - 2026-12-24
 

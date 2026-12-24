@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.mbios.line.core.ErrorCodes
-import com.mbios.line.core.ProviderContract
 import com.mbios.line.core.TargetVersion
 import com.mbios.line.data.logging.AppLog
 import com.mbios.line.data.logging.LogTag
@@ -23,15 +22,7 @@ class TargetVersionChecker(private val context: Context) {
     fun inspect(logAttempt: Boolean = true): TargetVersionReport {
         val pm = context.packageManager
         val info = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(
-                    TargetVersion.TARGET_PACKAGE,
-                    PackageManager.PackageInfoFlags.of(0),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(TargetVersion.TARGET_PACKAGE, 0)
-            }
+            getPackageInfoCompat(pm, TargetVersion.TARGET_PACKAGE)
         } catch (_: PackageManager.NameNotFoundException) {
             if (logAttempt) {
                 AppLog.e(
@@ -98,35 +89,31 @@ class TargetVersionChecker(private val context: Context) {
         )
     }
 
+    /**
+     * In unified single-APK mode, returns the installed versionName of this module package itself.
+     */
     fun installedModuleVersion(): String? = runCatching {
-        val pm = context.packageManager
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(ProviderContract.MODULE_PACKAGE, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(ProviderContract.MODULE_PACKAGE, 0)
-        }
-        info.versionName
+        getPackageInfoCompat(context.packageManager, context.packageName).versionName
     }.getOrNull()
 
     fun installedReferenceVersion(): String? = runCatching {
-        val pm = context.packageManager
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(TargetVersion.REFERENCE_PACKAGE, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(TargetVersion.REFERENCE_PACKAGE, 0)
-        }
-        info.versionName
+        getPackageInfoCompat(context.packageManager, TargetVersion.REFERENCE_PACKAGE).versionName
     }.getOrNull()
 
-    fun isLsposedManagerInstalled(): Boolean = runCatching {
+    fun installedHookManagerPackage(): String? {
         val pm = context.packageManager
+        return TargetVersion.HOOK_MANAGER_PACKAGES.firstOrNull { pkg ->
+            runCatching { getPackageInfoCompat(pm, pkg) }.isSuccess
+        }
+    }
+
+    fun isLsposedManagerInstalled(): Boolean = installedHookManagerPackage() != null
+
+    private fun getPackageInfoCompat(pm: PackageManager, pkg: String) =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(TargetVersion.LSPOSED_MANAGER_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+            pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
         } else {
             @Suppress("DEPRECATION")
-            pm.getPackageInfo(TargetVersion.LSPOSED_MANAGER_PACKAGE, 0)
+            pm.getPackageInfo(pkg, 0)
         }
-    }.isSuccess
 }

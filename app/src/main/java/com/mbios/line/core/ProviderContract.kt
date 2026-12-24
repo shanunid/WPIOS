@@ -4,13 +4,19 @@ import android.annotation.SuppressLint
 import com.mbios.line.BuildConfig
 
 /**
- * Single source of truth for the controller <-> companion LSPosed module IPC contract.
+ * Single source of truth for the controller <-> libxposed API 101/102 module IPC contract.
  */
 object ProviderContract {
     const val CONTROLLER_PACKAGE = "com.mbios.line"
 
     /**
-     * Companion LSPosed module package built separately from this controller (assumption documented in docs/architecture.md).
+     * Unified single-APK module package id (matches BuildConfig.APPLICATION_ID at runtime).
+     */
+    val UNIFIED_MODULE_PACKAGE: String
+        get() = BuildConfig.APPLICATION_ID
+
+    /**
+     * Optional legacy standalone companion LSPosed module package kept for backward compatibility.
      */
     const val MODULE_PACKAGE = "com.mbios.line.module"
 
@@ -32,6 +38,14 @@ object ProviderContract {
     const val PERMISSION_READ_CONFIG = "com.mbios.line.permission.READ_MODULE_CONFIG"
     const val PERMISSION_WRITE_CONFIG = "com.mbios.line.permission.WRITE_MODULE_CONFIG"
 
+    // libxposed RemotePreferences group & keys (primary trusted cross-process IPC)
+    const val REMOTE_PREFS_GROUP = "wpios_module_config"
+    const val REMOTE_KEY_CONFIG_JSON = "config_json"
+    const val REMOTE_KEY_SCHEMA_VERSION = "schema_version"
+    const val REMOTE_KEY_CONFIG_REVISION = "config_revision"
+    const val REMOTE_KEY_CORRELATION_ID = "correlation_id"
+    const val REMOTE_KEY_UPDATED_AT = "updated_at_ms"
+
     // Provider cursor columns
     const val COLUMN_JSON = "json"
     const val COLUMN_SCHEMA_VERSION = "schema_version"
@@ -51,12 +65,13 @@ object ProviderContract {
     const val KEY_STATE = "state"
     const val KEY_REASON = "reason"
 
-    // Broadcast actions
+    // Broadcast actions (content-free reload pings & correlated ACKs)
     const val ACTION_CONFIG_UPDATED = "com.mbios.line.action.CONFIG_UPDATED"
     const val ACTION_MODULE_STATE = "com.mbios.line.action.MODULE_STATE"
 
     // Broadcast extras
     const val EXTRA_SCHEMA_VERSION = "com.mbios.line.extra.SCHEMA_VERSION"
+    const val EXTRA_CONFIG_REVISION = "com.mbios.line.extra.CONFIG_REVISION"
     const val EXTRA_CORRELATION_ID = "com.mbios.line.extra.CORRELATION_ID"
     const val EXTRA_STATE = "com.mbios.line.extra.STATE"
     const val EXTRA_REASON = "com.mbios.line.extra.REASON"
@@ -77,10 +92,12 @@ object ProviderContract {
     // Fallback storage paths
     const val FALLBACK_FILE_NAME = "module_config.json"
     const val PENDING_APPLY_FILE_NAME = "pending_apply.json"
+
     // Companion module private path used strictly by the rooted fallback copy command.
     @SuppressLint("SdCardPath")
     const val MODULE_FALLBACK_PREFS_PATH = "/data/data/$MODULE_PACKAGE/shared_prefs/module_config.xml"
     const val ACK_TIMEOUT_MS = 5_000L
+    const val LIVE_PING_TIMEOUT_MS = 2_000L
 
     @SuppressLint("SdCardPath")
     fun buildRootCopyCommand(sourceAbsolutePath: String): String {

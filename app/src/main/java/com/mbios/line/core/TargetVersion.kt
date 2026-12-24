@@ -2,10 +2,10 @@ package com.mbios.line.core
 
 /**
  * Authoritative patch target (stock WhatsApp) and UI/settings reference (MBWhatsApp),
- * both confirmed via `aapt dump badging` (build-tools 35.0.0) against APKs in SRC.
+ * both confirmed via APK inspection against APKs in SRC.
  */
 object TargetVersion {
-    // Stock WhatsApp APK patched at runtime via LSPosed + Root.
+    // Stock WhatsApp APK patched at runtime via libxposed API 101/102 (Vector/LSPosed) + Root.
     const val TARGET_PACKAGE = "com.whatsapp"
     const val TARGET_VERSION = "2.27.1.71"
     const val TARGET_VERSION_CODE = 270107149L
@@ -21,6 +21,12 @@ object TargetVersion {
     const val SUPPORTS_BUSINESS_PACKAGE = false
     const val BUSINESS_PACKAGE = "com.whatsapp.w4b"
     const val LSPOSED_MANAGER_PACKAGE = "org.lsposed.manager"
+    const val VECTOR_MANAGER_PACKAGE = "org.matrix.vector.manager"
+
+    val HOOK_MANAGER_PACKAGES: List<String> = listOf(
+        VECTOR_MANAGER_PACKAGE,
+        LSPOSED_MANAGER_PACKAGE,
+    )
 
     enum class MatchResult {
         MATCH,

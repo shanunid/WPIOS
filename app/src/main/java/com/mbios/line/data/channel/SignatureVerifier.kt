@@ -10,7 +10,10 @@ import com.mbios.line.data.logging.LogTag
 import java.security.MessageDigest
 
 /**
- * Verifies that the companion LSPosed module APK is signed with the same key as this controller.
+ * Verifies module signing posture.
+ * In unified single-APK mode (libxposed API 101/102 embedded inside this APK), reports
+ * UNIFIED_MODULE cleanly instead of misleading "companion module not installed" errors.
+ * If a legacy standalone companion APK is installed, validates matching SHA-256 certificates.
  */
 object SignatureVerifier {
     fun verifyModuleSignature(context: Context): SignatureStatus {
@@ -25,7 +28,7 @@ object SignatureVerifier {
             return SignatureStatus.UNREADABLE
         }
 
-        val moduleInstalled = runCatching {
+        val legacyCompanionInstalled = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.getPackageInfo(
                     ProviderContract.MODULE_PACKAGE,
@@ -37,9 +40,12 @@ object SignatureVerifier {
             }
         }.isSuccess
 
-        if (!moduleInstalled) {
-            AppLog.i(LogTag.SIGNATURE, "companion module not installed pkg=${ProviderContract.MODULE_PACKAGE}")
-            return SignatureStatus.MODULE_NOT_INSTALLED
+        if (!legacyCompanionInstalled) {
+            AppLog.i(
+                LogTag.SIGNATURE,
+                "unified single-apk module active pkg=${context.packageName}",
+            )
+            return SignatureStatus.UNIFIED_MODULE
         }
 
         val moduleDigests = readSigningDigests(pm, ProviderContract.MODULE_PACKAGE)

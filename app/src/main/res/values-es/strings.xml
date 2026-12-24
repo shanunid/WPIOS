@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
-    <string name="xposed_description">Módulo y controlador de interfaz iOS, privacidad y mensajería para WhatsApp oficial (com.whatsapp)</string>
+    <string name="xposed_description">Módulo offline de interfaz iOS y privacidad WPIOS para WhatsApp (libxposed API 101/102)</string>
     <string name="label_xposed_status">LSPosed / Vector</string>
     <string name="state_inactive">Inactivo</string>
-    <string name="home_subtitle">Controlador iOS para WhatsApp</string>
     <string name="home_xposed_inactive">Activa WPIOS en LSPosed / Vector</string>
     <string name="onboarding_ready_note">Activa WPIOS en LSPosed / Vector con alcance com.whatsapp y reinicia WhatsApp una vez.</string>
     <string name="preview_msg_incoming">El nuevo estilo iOS se ve limpio.</string>
@@ -14,7 +13,6 @@
     <string name="nav_features">Funciones</string>
     <string name="nav_tools">Herramientas</string>
     <string name="nav_about">Acerca de</string>
-
     <string name="action_next">Siguiente</string>
     <string name="action_back">Atrás</string>
     <string name="action_cancel">Cancelar</string>
@@ -44,7 +42,6 @@
     <string name="action_export_file">Exportar JSON</string>
     <string name="action_import_backup">Importar copia</string>
     <string name="action_open_lsposed">Abrir LSPosed</string>
-
     <string name="onboarding_step_indicator">Paso %1$d de %2$d</string>
     <string name="onboarding_req_title">Requisitos</string>
     <string name="onboarding_req_body">WPIOS controla un módulo LSPosed que parchea WhatsApp oficial %1$s (%2$s) con la interfaz y ajustes de %3$s (%4$s). Se requieren root y LSPosed.</string>
@@ -55,7 +52,6 @@
     <string name="onboarding_root_denied_msg">Acceso root denegado. Abre Magisk, KernelSU o APatch, autoriza WPIOS y reintenta.</string>
     <string name="onboarding_version_title">Verificación de Destino y Referencia</string>
     <string name="onboarding_finish">Abrir panel</string>
-
     <string name="home_version_title">Compilación Destino</string>
     <string name="home_pending_title">Cambios pendientes (%1$d)</string>
     <string name="home_pending_empty">Sin cambios pendientes.</string>
@@ -65,18 +61,14 @@
     <string name="restart_banner_body">Cambios enviados, pero debes reiniciar %1$s para cargarlos.</string>
     <string name="restart_reopen_hint">Vuelve a abrir la app manualmente.</string>
     <string name="snackbar_apply_failed">Apply failed: %1$s. Details →</string>
-
     <string name="err_version_title">Versión incompatible</string>
     <string name="err_version_body">Detectada %1$s, esperada %2$s. Activación deshabilitada.</string>
     <string name="err_signature_title">Firma del módulo distinta</string>
     <string name="err_signature_body">Reinstala el módulo firmado con la misma clave que este controlador.</string>
-    <string name="err_channel_title">Canal alternativo activo</string>
-    <string name="err_channel_body">Activo: %1$s (%2$s)</string>
     <string name="err_apply_title">Error al aplicar</string>
     <string name="err_apply_body">Abre los registros para revisar el código exacto.</string>
     <string name="err_pending_title">Tiempo de espera agotado</string>
     <string name="err_pending_body">Sin respuesta en 5 segundos. Sigue pendiente.</string>
-
     <string name="state_enabled">Activado</string>
     <string name="state_disabled">Desactivado</string>
     <string name="state_applied">Aplicado</string>
@@ -86,7 +78,6 @@
     <string name="state_required">Obligatorio</string>
     <string name="value_not_installed">No instalado</string>
     <string name="value_optional">Referencia opcional</string>
-
     <string name="label_app_name">Nombre</string>
     <string name="label_app_version">Versión</string>
     <string name="label_creator">Creador</string>
@@ -100,21 +91,17 @@
     <string name="label_module_package">Paquete del módulo</string>
     <string name="label_schema_version">Versión de esquema</string>
     <string name="label_signature_state">Firma del módulo</string>
-    <string name="label_root_helper">Asistente root</string>
     <string name="label_build_hash">Hash de build</string>
     <string name="label_log_status">Estado de registros</string>
     <string name="label_license">Licencia</string>
-
     <string name="features_search_hint">Buscar funciones…</string>
     <string name="cd_feature_tooltip">Información de %1$s</string>
     <string name="cd_expand_options">Expandir opciones de %1$s</string>
-
     <string name="cat_interface">Interfaz</string>
     <string name="cat_privacy">Privacidad</string>
     <string name="cat_messaging">Mensajería</string>
     <string name="cat_account">Cuenta y Seguridad</string>
     <string name="cat_module">Módulo</string>
-
     <string name="sub_appearance">Apariencia</string>
     <string name="sub_theming">Temas</string>
     <string name="sub_visual_parts">Componentes Visuales</string>
@@ -131,7 +118,6 @@
     <string name="sub_media">Multimedia y Estado</string>
     <string name="sub_account_safety">Cuenta y Seguridad</string>
     <string name="sub_module_plumbing">Sistema del Módulo</string>
-
     <string name="sub_preview_active">Preset activo: %1$s</string>
     <string name="sub_active_theme">Tema activo: %1$s</string>
     <string name="sub_blur_intensity">Intensidad: %1$d%%</string>
@@ -149,13 +135,11 @@
     <string name="sub_dual_status">Cuenta secundaria: %1$s</string>
     <string name="sub_antiban_posture">Postura de protección: %1$s</string>
     <string name="sub_blocked_pending">Revisión solicitada; esperando respuesta.</string>
-
     <string name="media_images">Imágenes</string>
     <string name="media_videos">Videos</string>
     <string name="media_gifs">GIFs</string>
     <string name="media_audio">Audio</string>
     <string name="media_documents">Documentos</string>
-
     <string name="lock_step_type">Elige tipo de bloqueo</string>
     <string name="lock_step_credential">Introduce nueva credencial</string>
     <string name="lock_credential_label">Credencial</string>
@@ -164,17 +148,14 @@
     <string name="lock_recovery_answer">Respuesta de recuperación</string>
     <string name="lock_step_confirm">¿Confirmar bloqueo %1$s?</string>
     <string name="lock_invalid_generic">Credencial no válida. Intentos fallidos: %1$d</string>
-
     <string name="tools_title">Herramientas</string>
     <string name="tools_logs_title">Registros y Diagnóstico</string>
     <string name="tools_logs_desc">Inspecciona registros censurados, códigos y correlaciones.</string>
     <string name="tools_backup_title">Copia y Restauración</string>
     <string name="tools_backup_count">Copias locales: %1$d</string>
     <string name="tools_diff_title">Diferencias (%1$d)</string>
-    <string name="tools_channel_title">Estado del Canal y Root</string>
     <string name="tools_advanced_title">Avanzado</string>
     <string name="tools_reset_confirm_body">¿Restablecer todo a los valores predeterminados?</string>
-
     <string name="logs_search_hint">Filtrar mensaje, código o ID…</string>
     <string name="logs_tag_all">TODO</string>
     <string name="logs_copy_all">Copiar todo</string>
@@ -184,19 +165,17 @@
     <string name="logs_empty">Sin registros aún. Activa el módulo o aplica cambios.</string>
     <string name="logs_show_trace">Ver traza</string>
     <string name="logs_hide_trace">Ocultar traza</string>
-
     <string name="about_error_count">%1$d errores</string>
     <string name="about_open_creator">Creador %1$s (Telegram)</string>
     <string name="about_open_support">Grupo de soporte</string>
     <string name="about_open_logs">Abrir visor de registros</string>
     <string name="about_license_text">APK controlador offline para dispositivos con root y LSPosed. Sin red, analítica ni telemetría.</string>
-
     <string name="feat_ios_theme_title">Tema interfaz iOS</string>
     <string name="feat_ios_theme_desc">Diseño, iconos, menús y chats estilo iPhone.</string>
     <string name="feat_ios_theme_tip">Adapta estilos visuales iOS de MBWhatsApp sobre WhatsApp oficial.</string>
     <string name="feat_status_blur_title">Desenfoque de estados</string>
     <string name="feat_status_blur_desc">Efecto blur en estados con intensidad ajustable.</string>
-    <string name="feat_status_blur_tip" formatted="false">Ajusta de 0 a 100% o desactiva.</string>
+    <string name="feat_status_blur_tip">Ajusta de 0 a 100% o desactiva.</string>
     <string name="feat_conv_preview_title">Vista previa de chat</string>
     <string name="feat_conv_preview_desc">Previsualiza chats al mantener pulsado.</string>
     <string name="feat_conv_preview_tip">Evita abrir la conversación completa.</string>
@@ -239,7 +218,6 @@
     <string name="feat_language_title">Idioma</string>
     <string name="feat_language_desc">Indonesio, inglés, español, hindi y árabe.</string>
     <string name="feat_language_tip">Árabe activa diseño RTL.</string>
-
     <string name="feat_hide_online_title">Ocultar en línea</string>
     <string name="feat_hide_online_desc">Oculta tu indicador de conexión.</string>
     <string name="feat_hide_online_tip">Aplicado por el módulo complementario.</string>
@@ -303,7 +281,6 @@
     <string name="feat_hide_media_title">Ocultar multimedia en galería</string>
     <string name="feat_hide_media_desc">Evita que los medios elegidos aparezcan en galería.</string>
     <string name="feat_hide_media_tip">Filtra por tipo de archivo.</string>
-
     <string name="feat_unsaved_num_title">Mensaje a número no guardado</string>
     <string name="feat_unsaved_num_desc">Abre un chat sin guardar el contacto.</string>
     <string name="feat_unsaved_num_tip">Incluye el código de país.</string>
@@ -331,7 +308,6 @@
     <string name="feat_status_enh_title">Mejora de estados</string>
     <string name="feat_status_enh_desc">Hasta 250 caracteres y 7 minutos.</string>
     <string name="feat_status_enh_tip">Depende de la compatibilidad del destino.</string>
-
     <string name="feat_dual_wa_title">Cuenta dual</string>
     <string name="feat_dual_wa_desc">Gestiona el estado de la cuenta secundaria.</string>
     <string name="feat_dual_wa_tip">Requiere reiniciar la app destino.</string>
@@ -344,7 +320,6 @@
     <string name="feat_unlimited_chats_title">Chats ilimitados</string>
     <string name="feat_unlimited_chats_desc">Quita el límite de chats activos o fijados.</string>
     <string name="feat_unlimited_chats_tip">Requiere reiniciar la app destino.</string>
-
     <string name="feat_master_title">Interruptor principal</string>
     <string name="feat_master_desc">Activa o desactiva el módulo completo.</string>
     <string name="feat_master_tip">Se comprueba al arrancar.</string>
@@ -357,4 +332,49 @@
     <string name="feat_reduce_motion_title">Reducir animaciones</string>
     <string name="feat_reduce_motion_desc">Minimiza las animaciones del controlador.</string>
     <string name="feat_reduce_motion_tip">Respeta la escala global del sistema.</string>
+    <string name="nav_studio">Estudio</string>
+    <string name="home_active_summary">%1$d funciones activas</string>
+    <string name="home_presets_title">Perfiles rápidos</string>
+    <string name="home_hook_health_title">Estado del motor Hook</string>
+    <string name="stat_root">Root</string>
+    <string name="stat_scope">Alcance</string>
+    <string name="stat_target">Objetivo</string>
+    <string name="action_apply_short">Aplicar</string>
+    <string name="action_request_scope">Activar alcance</string>
+    <string name="action_hot_reload">Recarga en vivo</string>
+    <string name="action_restore">Restaurar</string>
+    <string name="action_save_statuses">Guardar estados de WhatsApp</string>
+    <string name="action_apply_nomedia">Aplicar ocultación (.nomedia)</string>
+    <string name="apply_success_live">Aplicado en vivo (%1$d ms)</string>
+    <string name="apply_success_synced">Sincronizado con RemotePrefs</string>
+    <string name="metric_active">Activos</string>
+    <string name="metric_unsupported">Mapeo</string>
+    <string name="metric_errors">Errores</string>
+    <string name="metric_blocked">Bloqueados</string>
+    <string name="preset_ghost_title">Privacidad fantasma</string>
+    <string name="preset_ghost_sub">Ocultar tics, estados y en línea</string>
+    <string name="preset_ios_title">iOS 18 clásico</string>
+    <string name="preset_ios_sub">Estilo azul limpio y fuente suave</string>
+    <string name="preset_oled_title">OLED sigiloso</string>
+    <string name="preset_oled_sub">Negro puro y desenfoque de estado</string>
+    <string name="preset_media_title">Media Pro</string>
+    <string name="preset_media_sub">HD, video 50MB y guardado</string>
+    <string name="preview_online_label">en línea</string>
+    <string name="preview_hidden_label">oculto</string>
+    <string name="preview_composer_hint">Mensaje</string>
+    <string name="studio_title">Estudio</string>
+    <string name="studio_subtitle">Temas iOS 18, burbujas, iconos y desenfoque</string>
+    <string name="studio_tab_chat">Chat</string>
+    <string name="studio_tab_status">Desenfoque</string>
+    <string name="studio_themes_header">Tema de acento y superficie</string>
+    <string name="studio_bubbles_header">Estilo de burbuja</string>
+    <string name="studio_icons_header">Estilo de icono</string>
+    <string name="studio_blur_hint">Aplica RenderEffect real en el visor de estados</string>
+    <string name="studio_type_header">Tipografía y etiqueta editado</string>
+    <string name="tools_libxposed_title">Servicio libxposed API 101/102</string>
+    <string name="tools_remote_prefs">RemotePreferences</string>
+    <string name="tools_running_targets">Objetivos activos</string>
+    <string name="tools_quick_utils">Utilidades rápidas Root</string>
+    <string name="tools_save_statuses_desc">Copiar .Statuses a Pictures/WPIOS Status</string>
+    <string name="tools_nomedia_desc">Crear o quitar .nomedia en carpetas de WhatsApp</string>
 </resources>

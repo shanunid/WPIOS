@@ -7,6 +7,8 @@ import com.mbios.line.core.ErrorCodes
 import com.mbios.line.core.ProviderContract
 import com.mbios.line.data.logging.AppLog
 import com.mbios.line.data.logging.LogTag
+import com.mbios.line.xposed.HookHealthParser
+import com.mbios.line.xposed.HookHealthSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * In-process bridge matching incoming ACTION_MODULE_STATE broadcasts to pending correlation IDs.
+ * Enforces active-waiter correlation matching so unsolicited external broadcasts cannot spoof ACKs.
  */
 object ModuleStateHub {
     private val waiters = ConcurrentHashMap<String, CompletableDeferred<ModuleAck>>()
@@ -25,6 +28,9 @@ object ModuleStateHub {
     private val _lastReason = MutableStateFlow<String?>(null)
     val lastReason: StateFlow<String?> = _lastReason.asStateFlow()
 
+    private val _hookHealth = MutableStateFlow(HookHealthSnapshot())
+    val hookHealth: StateFlow<HookHealthSnapshot> = _hookHealth.asStateFlow()
+
     private val _hotReloadSupported = MutableStateFlow(true)
     val hotReloadSupported: StateFlow<Boolean> = _hotReloadSupported.asStateFlow()
 
@@ -32,6 +38,9 @@ object ModuleStateHub {
 
     fun registerWaiter(correlationId: String): CompletableDeferred<ModuleAck> =
         CompletableDeferred<ModuleAck>().also { waiters[correlationId] = it }
+
+    fun hasPendingWaiter(correlationId: String): Boolean =
+        correlationId.isNotBlank() && waiters.containsKey(correlationId)
 
     fun removeWaiter(correlationId: String) {
         waiters.remove(correlationId)
@@ -54,6 +63,9 @@ object ModuleStateHub {
     fun onModuleAck(ack: ModuleAck) {
         _lastState.value = ack.state
         _lastReason.value = ack.reason
+        if (!ack.reason.isNullOrBlank()) {
+            _hookHealth.value = HookHealthParser.parse(ack.reason)
+        }
         waiters.remove(ack.correlationId)?.complete(ack)
     }
 }
@@ -75,7 +87,11 @@ class ModuleStateReceiver : BroadcastReceiver() {
             return
         }
 
-        // Static manifest + dynamic registration can both receive the same explicit broadcast.
+        // Only accept unprivileged dynamic replies that match an active in-flight correlationId.
+        if (correlationId.isNotBlank() && !ModuleStateHub.hasPendingWaiter(correlationId)) {
+            return
+        }
+
         if (ModuleStateHub.markAndCheckDuplicateAck(correlationId, state)) {
             return
         }

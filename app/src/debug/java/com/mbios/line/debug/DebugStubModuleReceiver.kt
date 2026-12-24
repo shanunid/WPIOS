@@ -56,6 +56,6 @@ class DebugStubModuleReceiver : BroadcastReceiver() {
             putExtra(ProviderContract.EXTRA_REASON, reason)
             putExtra(ProviderContract.EXTRA_CORRELATION_ID, correlationId)
         }
-        context.sendBroadcast(reply, ProviderContract.PERMISSION_WRITE_CONFIG)
+        context.sendBroadcast(reply)
     }
 }

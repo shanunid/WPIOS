@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="app_name">WPIOS</string>
-    <string name="xposed_description">Clean-room iOS UI, privacy, and messaging patch module + controller for stock WhatsApp (com.whatsapp)</string>
+    <string name="xposed_description">WPIOS offline iOS UI &amp; privacy module for WhatsApp (libxposed API 101/102)</string>
     <string name="label_xposed_status">LSPosed / Vector</string>
     <string name="state_inactive">Inactive</string>
-    <string name="home_subtitle">iOS Patch Controller for WhatsApp</string>
     <string name="home_xposed_inactive">Enable WPIOS inside LSPosed / Vector</string>
     <string name="onboarding_ready_note">Enable WPIOS in LSPosed / Vector with scope com.whatsapp, then force-stop WhatsApp once.</string>
     <string name="preview_msg_incoming">Hey, new iOS theme looks crisp.</string>
@@ -14,7 +13,6 @@
     <string name="nav_features">Features</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_about">About</string>
-
     <string name="action_next">Next</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
@@ -44,7 +42,6 @@
     <string name="action_export_file">Export JSON file</string>
     <string name="action_import_backup">Import backup</string>
     <string name="action_open_lsposed">Open LSPosed</string>
-
     <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
     <string name="onboarding_req_title">Requirements</string>
     <string name="onboarding_req_body">WPIOS controls an LSPosed module that patches stock WhatsApp %1$s (%2$s) using %3$s (%4$s) UI and settings. Root and LSPosed are required.</string>
@@ -55,7 +52,6 @@
     <string name="onboarding_root_denied_msg">Root access was not granted. Open Magisk, KernelSU, or APatch, allow WPIOS, then tap Retry root check.</string>
     <string name="onboarding_version_title">Target &amp; Reference Check</string>
     <string name="onboarding_finish">Open dashboard</string>
-
     <string name="home_version_title">Target Build</string>
     <string name="home_pending_title">Pending changes (%1$d)</string>
     <string name="home_pending_empty">No pending changes.</string>
@@ -65,18 +61,14 @@
     <string name="restart_banner_body">Apply succeeded, but %1$s must be restarted to load all changes.</string>
     <string name="restart_reopen_hint">Reopen the app manually to continue.</string>
     <string name="snackbar_apply_failed">Apply failed: %1$s. Details →</string>
-
     <string name="err_version_title">Target version mismatch</string>
     <string name="err_version_body">Detected %1$s, expected %2$s. Activation is disabled.</string>
     <string name="err_signature_title">Module signature mismatch</string>
     <string name="err_signature_body">Reinstall the companion module signed with the same key as this controller.</string>
-    <string name="err_channel_title">Fallback channel active</string>
-    <string name="err_channel_body">Active: %1$s (%2$s)</string>
     <string name="err_apply_title">Apply failed</string>
     <string name="err_apply_body">Open logs to inspect the exact failure code.</string>
     <string name="err_pending_title">Ack timeout</string>
     <string name="err_pending_body">No acknowledgement arrived within 5 seconds. Status stays pending.</string>
-
     <string name="state_enabled">Enabled</string>
     <string name="state_disabled">Disabled</string>
     <string name="state_applied">Applied</string>
@@ -86,7 +78,6 @@
     <string name="state_required">Required</string>
     <string name="value_not_installed">Not installed</string>
     <string name="value_optional">Optional reference</string>
-
     <string name="label_app_name">App name</string>
     <string name="label_app_version">Version</string>
     <string name="label_creator">Creator</string>
@@ -100,21 +91,17 @@
     <string name="label_module_package">Module package</string>
     <string name="label_schema_version">Schema version</string>
     <string name="label_signature_state">Module signature</string>
-    <string name="label_root_helper">Root helper</string>
     <string name="label_build_hash">Build hash</string>
     <string name="label_log_status">Log status</string>
     <string name="label_license">License</string>
-
     <string name="features_search_hint">Search features…</string>
     <string name="cd_feature_tooltip">Info about %1$s</string>
     <string name="cd_expand_options">Expand options for %1$s</string>
-
     <string name="cat_interface">Interface</string>
     <string name="cat_privacy">Privacy</string>
     <string name="cat_messaging">Messaging</string>
     <string name="cat_account">Account &amp; Safety</string>
     <string name="cat_module">Module</string>
-
     <string name="sub_appearance">Appearance</string>
     <string name="sub_theming">Theming</string>
     <string name="sub_visual_parts">Visual Components</string>
@@ -131,7 +118,6 @@
     <string name="sub_media">Media &amp; Status</string>
     <string name="sub_account_safety">Account &amp; Safety</string>
     <string name="sub_module_plumbing">Module Plumbing</string>
-
     <string name="sub_preview_active">Active preset: %1$s</string>
     <string name="sub_active_theme">Active theme: %1$s</string>
     <string name="sub_blur_intensity">Blur intensity: %1$d%%</string>
@@ -143,19 +129,17 @@
     <string name="sub_phone_number_label">Phone number with country code</string>
     <string name="sub_schedule_time_label">Schedule time (ISO)</string>
     <string name="sub_trigger_keyword">Trigger keyword</string>
-    <string name="sub_media_limits" tools:ignore="PluralsCandidate">Video max %1$d MB · Max %2$d images</string>
+    <string name="sub_media_limits">Video max %1$d MB · Max %2$d images</string>
     <string name="sub_lossless_media">High resolution without compression</string>
-    <string name="sub_status_limits" tools:ignore="PluralsCandidate">Max %1$d characters · Up to %2$d minutes</string>
+    <string name="sub_status_limits">Max %1$d characters · Up to %2$d minutes</string>
     <string name="sub_dual_status">Secondary account: %1$s</string>
     <string name="sub_antiban_posture">Protection posture: %1$s</string>
     <string name="sub_blocked_pending">Check requested; waiting for module report.</string>
-
     <string name="media_images">Images</string>
     <string name="media_videos">Videos</string>
     <string name="media_gifs">GIFs</string>
     <string name="media_audio">Audio</string>
     <string name="media_documents">Documents</string>
-
     <string name="lock_step_type">Choose lock type</string>
     <string name="lock_step_credential">Enter new credential</string>
     <string name="lock_credential_label">Credential</string>
@@ -164,17 +148,14 @@
     <string name="lock_recovery_answer">Recovery answer</string>
     <string name="lock_step_confirm">Confirm %1$s lock setup?</string>
     <string name="lock_invalid_generic">Invalid credential. Failed attempts: %1$d</string>
-
     <string name="tools_title">Tools</string>
     <string name="tools_logs_title">Log &amp; Diagnostics</string>
     <string name="tools_logs_desc">Inspect redacted runtime logs, codes, and correlations.</string>
     <string name="tools_backup_title">Backup &amp; Restore</string>
     <string name="tools_backup_count">Saved local backups: %1$d</string>
     <string name="tools_diff_title">Config Diff (%1$d)</string>
-    <string name="tools_channel_title">Channel Health &amp; Root</string>
     <string name="tools_advanced_title">Advanced</string>
     <string name="tools_reset_confirm_body">Reset all draft settings to schema defaults?</string>
-
     <string name="logs_search_hint">Filter message, code, or correlation ID…</string>
     <string name="logs_tag_all">ALL</string>
     <string name="logs_copy_all">Copy all</string>
@@ -184,19 +165,17 @@
     <string name="logs_empty">No logs yet. Enable the module or run your first apply.</string>
     <string name="logs_show_trace">Show trace</string>
     <string name="logs_hide_trace">Hide trace</string>
-
-    <string name="about_error_count" tools:ignore="PluralsCandidate">%1$d errors</string>
+    <string name="about_error_count">%1$d errors</string>
     <string name="about_open_creator">Creator %1$s (Telegram)</string>
     <string name="about_open_support">Support group</string>
     <string name="about_open_logs">Open log viewer</string>
     <string name="about_license_text">Offline controller APK for personal rooted devices with LSPosed. No network, analytics, or telemetry components are included.</string>
-
     <string name="feat_ios_theme_title">iOS interface theme</string>
     <string name="feat_ios_theme_desc">iPhone-style layout, icons, menus, and chat rooms.</string>
     <string name="feat_ios_theme_tip">Ports MBWhatsApp iOS visual presets onto stock WhatsApp.</string>
     <string name="feat_status_blur_title">Status-view blur effect</string>
     <string name="feat_status_blur_desc">Blur overlay behind status view with adjustable intensity.</string>
-    <string name="feat_status_blur_tip" formatted="false">Adjust slider 0–100% or tap Disable.</string>
+    <string name="feat_status_blur_tip">Adjust slider 0–100% or tap Disable.</string>
     <string name="feat_conv_preview_title">Conversation preview</string>
     <string name="feat_conv_preview_desc">Preview chats on long-press without opening them.</string>
     <string name="feat_conv_preview_tip">Prevents full thread navigation when peeking.</string>
@@ -239,7 +218,6 @@
     <string name="feat_language_title">Language</string>
     <string name="feat_language_desc">Switch between Indonesian, English, Spanish, Hindi, and Arabic.</string>
     <string name="feat_language_tip">Follows system locale by default; Arabic uses RTL.</string>
-
     <string name="feat_hide_online_title">Hide online status</string>
     <string name="feat_hide_online_desc">Suppress your active online indicator.</string>
     <string name="feat_hide_online_tip">Applied by companion module via presence hooks.</string>
@@ -303,7 +281,6 @@
     <string name="feat_hide_media_title">Hide media from gallery</string>
     <string name="feat_hide_media_desc">Prevent selected media types from indexing in Gallery.</string>
     <string name="feat_hide_media_tip">Toggle images, videos, GIFs, audio, or documents.</string>
-
     <string name="feat_unsaved_num_title">Message unsaved number</string>
     <string name="feat_unsaved_num_desc">Quickly open a chat without saving the contact.</string>
     <string name="feat_unsaved_num_tip">Enter digits with country code.</string>
@@ -331,7 +308,6 @@
     <string name="feat_status_enh_title">Status enhancement</string>
     <string name="feat_status_enh_desc">Extend status text to 250 chars and video to 7 minutes.</string>
     <string name="feat_status_enh_tip">Limits depend on target build compatibility.</string>
-
     <string name="feat_dual_wa_title">Dual WhatsApp account</string>
     <string name="feat_dual_wa_desc">Manage pairing state for a secondary account.</string>
     <string name="feat_dual_wa_tip">Requires target restart when changed.</string>
@@ -344,7 +320,6 @@
     <string name="feat_unlimited_chats_title">Unlimited chats limit</string>
     <string name="feat_unlimited_chats_desc">Lift built-in pinned or active chat count limits.</string>
     <string name="feat_unlimited_chats_tip">Requires target app restart.</string>
-
     <string name="feat_master_title">Master module switch</string>
     <string name="feat_master_desc">Enable or disable all companion module overrides.</string>
     <string name="feat_master_tip">Checked on boot before re-applying config.</string>
@@ -357,4 +332,49 @@
     <string name="feat_reduce_motion_title">Reduce motion</string>
     <string name="feat_reduce_motion_desc">Minimize animations inside this controller.</string>
     <string name="feat_reduce_motion_tip">Also respects global animator duration scale.</string>
+    <string name="nav_studio">Studio</string>
+    <string name="home_active_summary">%1$d features active</string>
+    <string name="home_presets_title">Quick Profiles</string>
+    <string name="home_hook_health_title">Hook Engine Health</string>
+    <string name="stat_root">Root</string>
+    <string name="stat_scope">Scope</string>
+    <string name="stat_target">Target</string>
+    <string name="action_apply_short">Apply</string>
+    <string name="action_request_scope">Enable Scope</string>
+    <string name="action_hot_reload">Hot Reload</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_save_statuses">Save WhatsApp Statuses</string>
+    <string name="action_apply_nomedia">Apply Gallery Hide (.nomedia)</string>
+    <string name="apply_success_live">Applied live (%1$d ms)</string>
+    <string name="apply_success_synced">Synced via RemotePrefs</string>
+    <string name="metric_active">Active</string>
+    <string name="metric_unsupported">Mapped</string>
+    <string name="metric_errors">Errors</string>
+    <string name="metric_blocked">Blocked</string>
+    <string name="preset_ghost_title">Ghost Privacy</string>
+    <string name="preset_ghost_sub">Hide ticks, status view, and online</string>
+    <string name="preset_ios_title">iOS 18 Classic</string>
+    <string name="preset_ios_sub">Clean blue chrome, rounded type</string>
+    <string name="preset_oled_title">OLED Stealth</string>
+    <string name="preset_oled_sub">Pure black canvas &amp; status blur</string>
+    <string name="preset_media_title">Media Pro</string>
+    <string name="preset_media_sub">HD limits, 50MB video &amp; saver</string>
+    <string name="preview_online_label">online</string>
+    <string name="preview_hidden_label">hidden</string>
+    <string name="preview_composer_hint">Message</string>
+    <string name="studio_title">Studio</string>
+    <string name="studio_subtitle">Live iOS 18 themes, bubbles, icons &amp; blur</string>
+    <string name="studio_tab_chat">Chat Room</string>
+    <string name="studio_tab_status">Status Blur</string>
+    <string name="studio_themes_header">Accent &amp; Surface Theme</string>
+    <string name="studio_bubbles_header">Chat Bubble Style</string>
+    <string name="studio_icons_header">App Icon Style</string>
+    <string name="studio_blur_hint">Applies real RenderEffect blur inside Status viewer</string>
+    <string name="studio_type_header">Typography &amp; Edited Badge</string>
+    <string name="tools_libxposed_title">libxposed API 101/102 Service</string>
+    <string name="tools_remote_prefs">RemotePreferences</string>
+    <string name="tools_running_targets">Running Targets</string>
+    <string name="tools_quick_utils">Root Quick Utilities</string>
+    <string name="tools_save_statuses_desc">Copy .Statuses to Pictures/WPIOS Status</string>
+    <string name="tools_nomedia_desc">Write or clear .nomedia in WhatsApp media folders</string>
 </resources>

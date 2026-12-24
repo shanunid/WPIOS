@@ -1,17 +1,18 @@
 # WPIOS
 
-Offline Jetpack Compose patch controller APK (`com.mbios.line`) for an LSPosed companion module that patches **stock WhatsApp (`com.whatsapp` `2.27.1.71`)** using the **iOS UI, assets, and settings blueprint from MBWhatsApp (`com.whatsamb` `2.26.42.74`)** via **Root + LSPosed**.
+Offline Jetpack Compose patch controller + unified **libxposed API 101/102** module APK (`com.mbios.line`) that patches **stock WhatsApp (`com.whatsapp` `2.27.1.71`)** using the **iOS UI, assets, and settings blueprint from MBWhatsApp (`com.whatsamb` `2.26.42.74`)** via **Root + Vector / modern LSPosed**.
 
 ## Key Coordinates
 
 | Item | Value |
 |---|---|
 | App name | `WPIOS` |
-| Controller package | `com.mbios.line` (`.debug` suffix on debug builds) |
-| Companion LSPosed patch module | `com.mbios.line.module` (`ProviderContract.MODULE_PACKAGE`) |
+| Unified controller & module package | `com.mbios.line` (`.debug` suffix on debug builds) |
+| Xposed API | `io.github.libxposed:api:102.0.0` (`minApiVersion=101`, `targetApiVersion=102`, `autoHotReload=true`) |
 | Patch target (stock WhatsApp) | `com.whatsapp` (`2.27.1.71`, `versionCode` `270107149`, from `SRC/WhatsApp.apk`) |
 | UI & settings reference | `com.whatsamb` (`2.26.42.74`, `MBWhatsApp 3.4.3`, from `SRC/MBWhatsApp_3.4.3_by_stefanoYG.apk`) |
-| Config provider authority | `com.mbios.line.config` |
+| Primary IPC | `libxposed` `RemotePreferences` (`wpios_module_config`) + `XposedService` (`io.github.libxposed:service:102.0.0`) |
+| Fallback provider authority | `com.mbios.line.config` |
 | Schema version | `3` (migrations `1 -> 2 -> 3`) |
 | Toolchain | Kotlin `2.0.21`, AGP `8.7.3`, Gradle `8.9`, JDK `17`, `compileSdk`/`targetSdk` `37` (Android 17), `minSdk` `26` |
 | Creator | `@shanun_id` |

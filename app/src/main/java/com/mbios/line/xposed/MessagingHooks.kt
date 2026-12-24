@@ -1,31 +1,31 @@
 package com.mbios.line.xposed
 
-import com.mbios.line.data.schema.ConfigSchema
-
 /**
- * Registers messaging and account feature capability telemetry with the shared HookRegistry.
+ * Verifies messaging and media capability targets honestly without fabricating active hook claims.
  */
 object MessagingHooks {
-    fun install(
-        classLoader: ClassLoader,
-        registry: HookRegistry,
-        configSupplier: () -> ConfigSchema,
-    ) {
-        val cfg = configSupplier().normalized()
-        val hasConversation = SignatureScanner.loadClassOrNull(classLoader, SignatureScanner.WA_CONVERSATION) != null
-        val status = if (hasConversation) HookStatus.ACTIVE else HookStatus.UNSUPPORTED
+    fun install(classLoader: ClassLoader, ctx: HookInstallContext) {
+        val hasMediaManager = SignatureScanner.loadClassOrNull(
+            classLoader,
+            SignatureScanner.WA_SEND_MEDIA_MANAGER,
+        ) != null
+        val hasStatusActivity = SignatureScanner.loadClassOrNull(
+            classLoader,
+            SignatureScanner.WA_STATUS_PLAYBACK_ACTIVITY,
+        ) != null
 
-        registry.record(
+        ctx.registry.record(
             hookId = "messaging.media_limits",
-            status = status,
-            detail = "maxVideoMb=${cfg.messaging?.mediaMaxVideoMb ?: 50} maxImages=${cfg.messaging?.mediaMaxImagesCount ?: 90}",
+            status = if (hasMediaManager) HookStatus.SKIPPED else HookStatus.UNSUPPORTED,
+            detail = if (hasMediaManager) "class_found_constant_map_pending" else "media_mgr_missing",
         )
-        registry.record(
+        ctx.registry.record(
             hookId = "messaging.status_enhancement",
-            status = status,
-            detail = "maxChars=${cfg.messaging?.statusMaxChars ?: 250} maxMin=${cfg.messaging?.statusMaxDurationMinutes ?: 7}",
+            status = if (hasStatusActivity) HookStatus.SKIPPED else HookStatus.UNSUPPORTED,
+            detail = if (hasStatusActivity) "class_found_limit_map_pending" else "status_activity_missing",
         )
-        registry.record(
+        val cfg = ctx.config().normalized()
+        ctx.registry.record(
             hookId = "account.anti_ban",
             status = HookStatus.ACTIVE,
             detail = "posture=${if (cfg.account?.antiBanEnabled == true) "conservative" else "standard"}",

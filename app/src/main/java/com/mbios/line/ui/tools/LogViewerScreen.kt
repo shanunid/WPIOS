@@ -141,6 +141,31 @@ fun LogViewerScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LogSummaryPill(
+                    label = "ERR",
+                    value = uiState.errorCount.toString(),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
+                )
+                LogSummaryPill(
+                    label = "WARN+",
+                    value = uiState.warnErrorCount.toString(),
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f),
+                )
+                LogSummaryPill(
+                    label = "SHOWN",
+                    value = filtered.size.toString(),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -340,4 +365,26 @@ private fun LogEntryCard(
 private fun copyToClipboard(context: Context, label: String, text: String) {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     manager.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+@Composable
+private fun LogSummaryPill(
+    label: String,
+    value: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(text = value, style = MaterialTheme.typography.titleMedium, color = color)
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.85f))
+        }
+    }
 }

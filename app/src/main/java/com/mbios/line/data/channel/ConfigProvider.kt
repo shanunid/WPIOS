@@ -84,17 +84,19 @@ class ConfigProvider : ContentProvider() {
 
     private fun broadcastConfigUpdated(schemaVersion: Int, correlationId: String) {
         val ctx = context ?: return
-        // Notify both unified target process (com.whatsapp) and standalone companion package if installed.
+        // Content-free reload ping: hooked WhatsApp always re-reads trusted config from RemotePreferences.
+        // Do not attach signature-level READ_MODULE_CONFIG here or Android drops the delivery to com.whatsapp.
         listOf(
             com.mbios.line.core.TargetVersion.TARGET_PACKAGE,
             ProviderContract.MODULE_PACKAGE,
-        ).forEach { targetPkg ->
+            ctx.packageName,
+        ).distinct().forEach { targetPkg ->
             val intent = Intent(ProviderContract.ACTION_CONFIG_UPDATED).apply {
                 `package` = targetPkg
                 putExtra(ProviderContract.EXTRA_SCHEMA_VERSION, schemaVersion)
                 putExtra(ProviderContract.EXTRA_CORRELATION_ID, correlationId)
             }
-            ctx.sendBroadcast(intent, ProviderContract.PERMISSION_READ_CONFIG)
+            ctx.sendBroadcast(intent)
         }
         AppLog.d(
             tag = LogTag.CHANNEL,

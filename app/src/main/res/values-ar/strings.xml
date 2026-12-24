@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
-    <string name="xposed_description">وحدة ومتحكم LSPosed لواجهة iOS والخصوصية والمراسلة لواتساب الرسمي (com.whatsapp)</string>
+    <string name="xposed_description">وحدة WPIOS لواجهة iOS والخصوصية دون إنترنت لواتساب (libxposed API 101/102)</string>
     <string name="label_xposed_status">LSPosed / Vector</string>
     <string name="state_inactive">غير نشط</string>
-    <string name="home_subtitle">متحكم تعديل iOS لواتساب</string>
     <string name="home_xposed_inactive">فعّل WPIOS داخل LSPosed / Vector</string>
     <string name="onboarding_ready_note">فعّل WPIOS في LSPosed / Vector مع نطاق com.whatsapp ثم أعد تشغيل واتساب مرة واحدة.</string>
     <string name="preview_msg_incoming">مظهر iOS الجديد أنيق جداً.</string>
@@ -14,7 +13,6 @@
     <string name="nav_features">الميزات</string>
     <string name="nav_tools">الأدوات</string>
     <string name="nav_about">حول</string>
-
     <string name="action_next">التالي</string>
     <string name="action_back">رجوع</string>
     <string name="action_cancel">إلغاء</string>
@@ -44,7 +42,6 @@
     <string name="action_export_file">تصدير JSON</string>
     <string name="action_import_backup">استيراد نسخة</string>
     <string name="action_open_lsposed">فتح LSPosed</string>
-
     <string name="onboarding_step_indicator">الخطوة %1$d من %2$d</string>
     <string name="onboarding_req_title">المتطلبات</string>
     <string name="onboarding_req_body">يتحكم WPIOS في وحدة LSPosed لتعديل واتساب الرسمي %1$s (%2$s) بواجهة وإعدادات %3$s (%4$s). الجذر و LSPosed إلزاميان.</string>
@@ -55,7 +52,6 @@
     <string name="onboarding_root_denied_msg">لم يتم منح الجذر. افتح Magisk أو KernelSU أو APatch وامنح الإذن لـ WPIOS ثم أعد الفحص.</string>
     <string name="onboarding_version_title">فحص الهدف والمرجع</string>
     <string name="onboarding_finish">فتح لوحة التحكم</string>
-
     <string name="home_version_title">إصدار التطبيق المستهدف</string>
     <string name="home_pending_title">التغييرات المعلقة (%1$d)</string>
     <string name="home_pending_empty">لا توجد تغييرات معلقة.</string>
@@ -65,18 +61,14 @@
     <string name="restart_banner_body">تم التطبيق، لكن يجب إعادة تشغيل %1$s لتحميل التغييرات.</string>
     <string name="restart_reopen_hint">أعد فتح التطبيق يدوياً للمتابعة.</string>
     <string name="snackbar_apply_failed">Apply failed: %1$s. Details →</string>
-
     <string name="err_version_title">عدم تطابق الإصدار</string>
     <string name="err_version_body">المكتشف %1$s، المتوقع %2$s. التفعيل معطّل.</string>
     <string name="err_signature_title">اختلاف توقيع الوحدة</string>
     <string name="err_signature_body">أعد تثبيت الوحدة الموقعة بنفس مفتاح هذا التطبيق.</string>
-    <string name="err_channel_title">القناة البديلة نشطة</string>
-    <string name="err_channel_body">النشطة: %1$s (%2$s)</string>
     <string name="err_apply_title">فشل التطبيق</string>
     <string name="err_apply_body">افتح السجلات لعرض رمز الخطأ الدقيق.</string>
     <string name="err_pending_title">انتهت مهلة التأكيد</string>
     <string name="err_pending_body">لم يصل رد خلال 5 ثوانٍ. تبقى الحالة معلقة.</string>
-
     <string name="state_enabled">مفعّل</string>
     <string name="state_disabled">معطّل</string>
     <string name="state_applied">تم التطبيق</string>
@@ -86,7 +78,6 @@
     <string name="state_required">إلزامي</string>
     <string name="value_not_installed">غير مثبت</string>
     <string name="value_optional">مرجع اختياري</string>
-
     <string name="label_app_name">اسم التطبيق</string>
     <string name="label_app_version">الإصدار</string>
     <string name="label_creator">المطور</string>
@@ -100,21 +91,17 @@
     <string name="label_module_package">حزمة الوحدة</string>
     <string name="label_schema_version">إصدار المخطط</string>
     <string name="label_signature_state">توقيع الوحدة</string>
-    <string name="label_root_helper">مساعد الجذر</string>
     <string name="label_build_hash">بصمة البناء</string>
     <string name="label_log_status">حالة السجل</string>
     <string name="label_license">الترخيص</string>
-
     <string name="features_search_hint">ابحث عن ميزة…</string>
     <string name="cd_feature_tooltip">معلومات حول %1$s</string>
     <string name="cd_expand_options">توسيع خيارات %1$s</string>
-
     <string name="cat_interface">الواجهة</string>
     <string name="cat_privacy">الخصوصية</string>
     <string name="cat_messaging">المراسلة</string>
     <string name="cat_account">الحساب والأمان</string>
     <string name="cat_module">الوحدة</string>
-
     <string name="sub_appearance">المظهر</string>
     <string name="sub_theming">السمات</string>
     <string name="sub_visual_parts">العناصر المرئية</string>
@@ -131,7 +118,6 @@
     <string name="sub_media">الوسائط والحالة</string>
     <string name="sub_account_safety">الحساب والأمان</string>
     <string name="sub_module_plumbing">نظام الوحدة</string>
-
     <string name="sub_preview_active">النمط النشط: %1$s</string>
     <string name="sub_active_theme">السمة النشطة: %1$s</string>
     <string name="sub_blur_intensity">شدة الضبابية: %1$d%%</string>
@@ -149,13 +135,11 @@
     <string name="sub_dual_status">الحساب الثاني: %1$s</string>
     <string name="sub_antiban_posture">حالة الحماية: %1$s</string>
     <string name="sub_blocked_pending">تم طلب الفحص؛ بانتظار تقرير الوحدة.</string>
-
     <string name="media_images">الصور</string>
     <string name="media_videos">الفيديو</string>
     <string name="media_gifs">GIF</string>
     <string name="media_audio">الصوت</string>
     <string name="media_documents">المستندات</string>
-
     <string name="lock_step_type">اختر نوع القفل</string>
     <string name="lock_step_credential">أدخل بيانات الاعتماد الجديدة</string>
     <string name="lock_credential_label">بيانات الاعتماد</string>
@@ -164,17 +148,14 @@
     <string name="lock_recovery_answer">إجابة الاسترداد</string>
     <string name="lock_step_confirm">تأكيد إعداد قفل %1$s؟</string>
     <string name="lock_invalid_generic">بيانات غير صالحة. المحاولات الفاشلة: %1$d</string>
-
     <string name="tools_title">الأدوات</string>
     <string name="tools_logs_title">السجلات والتشخيص</string>
     <string name="tools_logs_desc">فحص السجلات المنقحة والرموز ومعرّفات الربط.</string>
     <string name="tools_backup_title">النسخ والاستعادة</string>
     <string name="tools_backup_count">النسخ المحلية: %1$d</string>
     <string name="tools_diff_title">فروقات الإعدادات (%1$d)</string>
-    <string name="tools_channel_title">صحة القناة والجذر</string>
     <string name="tools_advanced_title">متقدم</string>
     <string name="tools_reset_confirm_body">إعادة جميع الإعدادات إلى القيم الافتراضية؟</string>
-
     <string name="logs_search_hint">تصفية الرسالة أو الرمز أو المعرف…</string>
     <string name="logs_tag_all">الكل</string>
     <string name="logs_copy_all">نسخ الكل</string>
@@ -184,19 +165,17 @@
     <string name="logs_empty">لا توجد سجلات بعد. فعّل الوحدة أو نفّذ أول تطبيق.</string>
     <string name="logs_show_trace">عرض التتبع</string>
     <string name="logs_hide_trace">إخفاء التتبع</string>
-
     <string name="about_error_count">%1$d أخطاء</string>
     <string name="about_open_creator">المطور %1$s (تليجرام)</string>
     <string name="about_open_support">مجموعة الدعم</string>
     <string name="about_open_logs">فتح عارض السجلات</string>
     <string name="about_license_text">تطبيق تحكم غير متصل بالإنترنت للأجهزة المزودة بالجذر و LSPosed. بدون شبكات أو تحليلات أو تتبع.</string>
-
     <string name="feat_ios_theme_title">سمة واجهة iOS</string>
     <string name="feat_ios_theme_desc">تصميم وأيقونات وقوائم ومحادثات بأسلوب iPhone.</string>
     <string name="feat_ios_theme_tip">ينقل أنماط iOS من MBWhatsApp إلى واتساب الرسمي.</string>
     <string name="feat_status_blur_title">ضبابية عرض الحالة</string>
     <string name="feat_status_blur_desc">تأثير ضبابي خلف الحالة بشدة قابلة للتعديل.</string>
-    <string name="feat_status_blur_tip" formatted="false">اضبط الشريط 0–100% أو عطّل.</string>
+    <string name="feat_status_blur_tip">اضبط الشريط 0–100% أو عطّل.</string>
     <string name="feat_conv_preview_title">معاينة المحادثة</string>
     <string name="feat_conv_preview_desc">معاينة بالضغط المطول دون فتح المحادثة.</string>
     <string name="feat_conv_preview_tip">يمنع الفتح الكامل للمحادثة.</string>
@@ -239,7 +218,6 @@
     <string name="feat_language_title">اللغة</string>
     <string name="feat_language_desc">الإندونيسية والإنجليزية والإسبانية والهندية والعربية.</string>
     <string name="feat_language_tip">العربية تفعل الاتجاه من اليمين لليسار.</string>
-
     <string name="feat_hide_online_title">إخفاء متصل الآن</string>
     <string name="feat_hide_online_desc">إخفاء مؤشر الاتصال الخاص بك.</string>
     <string name="feat_hide_online_tip">يطبق عبر الوحدة المرافقة.</string>
@@ -303,7 +281,6 @@
     <string name="feat_hide_media_title">إخفاء الوسائط من المعرض</string>
     <string name="feat_hide_media_desc">منع فهرسة الوسائط المحددة بالمعرض.</string>
     <string name="feat_hide_media_tip">تصفية حسب النوع.</string>
-
     <string name="feat_unsaved_num_title">مراسلة رقم غير محفوظ</string>
     <string name="feat_unsaved_num_desc">فتح محادثة دون حفظ الرقم.</string>
     <string name="feat_unsaved_num_tip">أدخل الرقم مع رمز الدولة.</string>
@@ -331,7 +308,6 @@
     <string name="feat_status_enh_title">تحسين الحالة</string>
     <string name="feat_status_enh_desc">حتى 250 حرف و 7 دقائق.</string>
     <string name="feat_status_enh_tip">يعتمد على توافق الإصدار.</string>
-
     <string name="feat_dual_wa_title">حساب مزدوج</string>
     <string name="feat_dual_wa_desc">إدارة اقتران الحساب الثاني.</string>
     <string name="feat_dual_wa_tip">يتطلب إعادة تشغيل الهدف.</string>
@@ -344,7 +320,6 @@
     <string name="feat_unlimited_chats_title">محادثات غير محدودة</string>
     <string name="feat_unlimited_chats_desc">إزالة حد المحادثات المثبتة أو النشطة.</string>
     <string name="feat_unlimited_chats_tip">يتطلب إعادة تشغيل الهدف.</string>
-
     <string name="feat_master_title">المفتاح الرئيسي للوحدة</string>
     <string name="feat_master_desc">تشغيل أو إيقاف جميع تعديلات الوحدة.</string>
     <string name="feat_master_tip">يُفحص عند الإقلاع.</string>
@@ -357,4 +332,49 @@
     <string name="feat_reduce_motion_title">تقليل الحركة</string>
     <string name="feat_reduce_motion_desc">تقليل الرسوم المتحركة في التطبيق.</string>
     <string name="feat_reduce_motion_tip">يحترم إعداد النظام أيضاً.</string>
+    <string name="nav_studio">الاستوديو</string>
+    <string name="home_active_summary">%1$d ميزة مفعلة</string>
+    <string name="home_presets_title">أوضاع سريعة</string>
+    <string name="home_hook_health_title">حالة محرك الهوك</string>
+    <string name="stat_root">روت</string>
+    <string name="stat_scope">النطاق</string>
+    <string name="stat_target">الهدف</string>
+    <string name="action_apply_short">تطبيق</string>
+    <string name="action_request_scope">تفعيل النطاق</string>
+    <string name="action_hot_reload">إعادة تحميل</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_save_statuses">حفظ حالات واتساب</string>
+    <string name="action_apply_nomedia">تطبيق إخفاء المعرض (.nomedia)</string>
+    <string name="apply_success_live">تم التطبيق فورًا (%1$d مللي)</string>
+    <string name="apply_success_synced">تمت المزامنة عبر RemotePrefs</string>
+    <string name="metric_active">نشط</string>
+    <string name="metric_unsupported">خريطة</string>
+    <string name="metric_errors">أخطاء</string>
+    <string name="metric_blocked">محظور</string>
+    <string name="preset_ghost_title">خصوصية الشبح</string>
+    <string name="preset_ghost_sub">إخفاء الصحين والمشاهدة والمتصل</string>
+    <string name="preset_ios_title">iOS 18 كلاسيك</string>
+    <string name="preset_ios_sub">تصميم أزرق أنيق وخط دائري</string>
+    <string name="preset_oled_title">OLED داكن</string>
+    <string name="preset_oled_sub">خلفية سوداء نقية وتمويه الحالة</string>
+    <string name="preset_media_title">ميديا برو</string>
+    <string name="preset_media_sub">جودة عالية وفيديو 50MB وحفظ</string>
+    <string name="preview_online_label">متصل</string>
+    <string name="preview_hidden_label">مخفي</string>
+    <string name="preview_composer_hint">رسالة</string>
+    <string name="studio_title">الاستوديو</string>
+    <string name="studio_subtitle">سمات iOS 18 وفقاعات وأيقونات وتمويه مباشر</string>
+    <string name="studio_tab_chat">المحادثة</string>
+    <string name="studio_tab_status">تمويه الحالة</string>
+    <string name="studio_themes_header">السمة والألوان</string>
+    <string name="studio_bubbles_header">نمط الفقاعات</string>
+    <string name="studio_icons_header">نمط الأيقونة</string>
+    <string name="studio_blur_hint">تطبيق RenderEffect حقيقي داخل عارض الحالة</string>
+    <string name="studio_type_header">الخط وشارة التعديل</string>
+    <string name="tools_libxposed_title">خدمة libxposed API 101/102</string>
+    <string name="tools_remote_prefs">RemotePreferences</string>
+    <string name="tools_running_targets">الأهداف النشطة</string>
+    <string name="tools_quick_utils">أدوات الروت السريعة</string>
+    <string name="tools_save_statuses_desc">نسخ .Statuses إلى Pictures/WPIOS Status</string>
+    <string name="tools_nomedia_desc">إنشاء أو حذف .nomedia في مجلدات وسائط واتساب</string>
 </resources>

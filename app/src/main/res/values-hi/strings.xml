@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
-    <string name="xposed_description">मूल WhatsApp (com.whatsapp) के लिए iOS UI, गोपनीयता और मैसेजिंग LSPosed मॉड्यूल व कंट्रोलर</string>
+    <string name="xposed_description">WhatsApp के लिए WPIOS ऑफ़लाइन iOS UI और गोपनीयता मॉड्यूल (libxposed API 101/102)</string>
     <string name="label_xposed_status">LSPosed / Vector</string>
     <string name="state_inactive">निष्क्रिय</string>
-    <string name="home_subtitle">WhatsApp के लिए iOS पैच कंट्रोलर</string>
     <string name="home_xposed_inactive">LSPosed / Vector में WPIOS चालू करें</string>
     <string name="onboarding_ready_note">LSPosed / Vector में com.whatsapp स्कोप के साथ WPIOS चालू करें, फिर WhatsApp रीस्टार्ट करें।</string>
     <string name="preview_msg_incoming">नया iOS लुक बहुत साफ़ लग रहा है।</string>
@@ -14,7 +13,6 @@
     <string name="nav_features">फ़ीचर्स</string>
     <string name="nav_tools">टूल्स</string>
     <string name="nav_about">परिचय</string>
-
     <string name="action_next">आगे</string>
     <string name="action_back">वापस</string>
     <string name="action_cancel">रद्द करें</string>
@@ -44,7 +42,6 @@
     <string name="action_export_file">JSON निर्यात</string>
     <string name="action_import_backup">बैकअप आयात</string>
     <string name="action_open_lsposed">LSPosed खोलें</string>
-
     <string name="onboarding_step_indicator">चरण %1$d / %2$d</string>
     <string name="onboarding_req_title">आवश्यकताएं</string>
     <string name="onboarding_req_body">WPIOS उस LSPosed मॉड्यूल को नियंत्रित करता है जो मूल WhatsApp %1$s (%2$s) को %3$s (%4$s) UI और सेटिंग्स से पैच करता है। रूट और LSPosed अनिवार्य हैं।</string>
@@ -55,7 +52,6 @@
     <string name="onboarding_root_denied_msg">रूट एक्सेस नहीं मिला। Magisk, KernelSU या APatch खोलें, WPIOS को अनुमति दें और पुनः जांचें।</string>
     <string name="onboarding_version_title">टारगेट और संदर्भ जांच</string>
     <string name="onboarding_finish">डैशबोर्ड खोलें</string>
-
     <string name="home_version_title">टारगेट बिल्ड</string>
     <string name="home_pending_title">लंबित बदलाव (%1$d)</string>
     <string name="home_pending_empty">कोई लंबित बदलाव नहीं।</string>
@@ -65,18 +61,14 @@
     <string name="restart_banner_body">बदलाव भेजे गए, पर सभी प्रभाव के लिए %1$s रीस्टार्ट करें।</string>
     <string name="restart_reopen_hint">ऐप को मैन्युअल रूप से दोबारा खोलें।</string>
     <string name="snackbar_apply_failed">Apply failed: %1$s. Details →</string>
-
     <string name="err_version_title">वर्ज़न मेल नहीं खाता</string>
     <string name="err_version_body">मिला %1$s, अपेक्षित %2$s। सक्रियण बंद है।</string>
     <string name="err_signature_title">मॉड्यूल सिग्नेचर भिन्न है</string>
     <string name="err_signature_body">उसी कुंजी से साइन किया गया मॉड्यूल इंस्टॉल करें।</string>
-    <string name="err_channel_title">फ़ॉलबैक चैनल सक्रिय</string>
-    <string name="err_channel_body">सक्रिय: %1$s (%2$s)</string>
     <string name="err_apply_title">लागू करना विफल</string>
     <string name="err_apply_body">त्रुटि कोड देखने के लिए लॉग खोलें।</string>
     <string name="err_pending_title">पुष्टि समय समाप्त</string>
     <string name="err_pending_body">5 सेकंड में जवाब नहीं मिला। स्थिति लंबित है।</string>
-
     <string name="state_enabled">सक्रिय</string>
     <string name="state_disabled">निष्क्रिय</string>
     <string name="state_applied">लागू</string>
@@ -86,7 +78,6 @@
     <string name="state_required">अनिवार्य</string>
     <string name="value_not_installed">इंस्टॉल नहीं</string>
     <string name="value_optional">वैकल्पिक संदर्भ</string>
-
     <string name="label_app_name">ऐप नाम</string>
     <string name="label_app_version">वर्ज़न</string>
     <string name="label_creator">निर्माता</string>
@@ -100,21 +91,17 @@
     <string name="label_module_package">मॉड्यूल पैकेज</string>
     <string name="label_schema_version">स्कीमा वर्ज़न</string>
     <string name="label_signature_state">मॉड्यूल सिग्नेचर</string>
-    <string name="label_root_helper">रूट हेल्पर</string>
     <string name="label_build_hash">बिल्ड हैश</string>
     <string name="label_log_status">लॉग स्थिति</string>
     <string name="label_license">लाइसेंस</string>
-
     <string name="features_search_hint">फ़ीचर खोजें…</string>
     <string name="cd_feature_tooltip">%1$s की जानकारी</string>
     <string name="cd_expand_options">%1$s के विकल्प खोलें</string>
-
     <string name="cat_interface">इंटरफ़ेस</string>
     <string name="cat_privacy">गोपनीयता</string>
     <string name="cat_messaging">मैसेजिंग</string>
     <string name="cat_account">खाता और सुरक्षा</string>
     <string name="cat_module">मॉड्यूल</string>
-
     <string name="sub_appearance">रूप-रंग</string>
     <string name="sub_theming">थीमिंग</string>
     <string name="sub_visual_parts">दृश्य भाग</string>
@@ -131,7 +118,6 @@
     <string name="sub_media">मीडिया और स्टेटस</string>
     <string name="sub_account_safety">खाता और सुरक्षा</string>
     <string name="sub_module_plumbing">मॉड्यूल सिस्टम</string>
-
     <string name="sub_preview_active">सक्रिय प्रीसेट: %1$s</string>
     <string name="sub_active_theme">सक्रिय थीम: %1$s</string>
     <string name="sub_blur_intensity">ब्लर तीव्रता: %1$d%%</string>
@@ -149,13 +135,11 @@
     <string name="sub_dual_status">द्वितीयक खाता: %1$s</string>
     <string name="sub_antiban_posture">सुरक्षा स्थिति: %1$s</string>
     <string name="sub_blocked_pending">जांच भेजी गई; मॉड्यूल रिपोर्ट की प्रतीक्षा।</string>
-
     <string name="media_images">चित्र</string>
     <string name="media_videos">वीडियो</string>
     <string name="media_gifs">GIF</string>
     <string name="media_audio">ऑडियो</string>
     <string name="media_documents">दस्तावेज़</string>
-
     <string name="lock_step_type">लॉक प्रकार चुनें</string>
     <string name="lock_step_credential">नया पासकोड दर्ज करें</string>
     <string name="lock_credential_label">क्रेडेंशियल</string>
@@ -164,17 +148,14 @@
     <string name="lock_recovery_answer">रिकवरी उत्तर</string>
     <string name="lock_step_confirm">%1$s लॉक सेटअप की पुष्टि करें?</string>
     <string name="lock_invalid_generic">अमान्य पासकोड। विफल प्रयास: %1$d</string>
-
     <string name="tools_title">टूल्स</string>
     <string name="tools_logs_title">लॉग और डायग्नोस्टिक्स</string>
     <string name="tools_logs_desc">रिडैक्टेड लॉग, त्रुटि कोड और कोरिलेशन देखें।</string>
     <string name="tools_backup_title">बैकअप और रिस्टोर</string>
     <string name="tools_backup_count">सहेजे गए बैकअप: %1$d</string>
     <string name="tools_diff_title">बदलाव अंतर (%1$d)</string>
-    <string name="tools_channel_title">चैनल स्वास्थ्य और रूट</string>
     <string name="tools_advanced_title">उन्नत</string>
     <string name="tools_reset_confirm_body">सभी ड्राफ्ट सेटिंग्स डिफ़ॉल्ट पर रीसेट करें?</string>
-
     <string name="logs_search_hint">संदेश, कोड या ID खोजें…</string>
     <string name="logs_tag_all">सभी</string>
     <string name="logs_copy_all">सब कॉपी</string>
@@ -184,19 +165,17 @@
     <string name="logs_empty">अभी कोई लॉग नहीं है। मॉड्यूल चालू करें या लागू करें।</string>
     <string name="logs_show_trace">ट्रेस दिखाएं</string>
     <string name="logs_hide_trace">ट्रेस छिपाएं</string>
-
     <string name="about_error_count">%1$d त्रुटियां</string>
     <string name="about_open_creator">निर्माता %1$s (Telegram)</string>
     <string name="about_open_support">सहायता समूह</string>
     <string name="about_open_logs">लॉग व्यूअर खोलें</string>
     <string name="about_license_text">रूट और LSPosed वाले निजी डिवाइस के लिए ऑफ़लाइन कंट्रोलर APK। कोई नेटवर्क या टेलीमेट्री नहीं।</string>
-
     <string name="feat_ios_theme_title">iOS इंटरफ़ेस थीम</string>
     <string name="feat_ios_theme_desc">iPhone जैसा लेआउट, आइकन, मेनू और चैट।</string>
     <string name="feat_ios_theme_tip">मूल WhatsApp पर MBWhatsApp iOS प्रीसेट लागू करता है।</string>
     <string name="feat_status_blur_title">स्टेटस ब्लर प्रभाव</string>
     <string name="feat_status_blur_desc">स्टेटस स्क्रीन पर नियंत्रित ब्लर।</string>
-    <string name="feat_status_blur_tip" formatted="false">स्लाइडर 0–100% बदलें या बंद करें।</string>
+    <string name="feat_status_blur_tip">स्लाइडर 0–100% बदलें या बंद करें।</string>
     <string name="feat_conv_preview_title">चैट पूर्वावलोकन</string>
     <string name="feat_conv_preview_desc">लॉन्ग-प्रेस पर बिना खोले चैट देखें।</string>
     <string name="feat_conv_preview_tip">पूरे थ्रेड पर जाने से रोकता है।</string>
@@ -239,7 +218,6 @@
     <string name="feat_language_title">भाषा</string>
     <string name="feat_language_desc">इंडोनेशियाई, अंग्रेज़ी, स्पेनिश, हिंदी और अरबी।</string>
     <string name="feat_language_tip">अरबी में RTL लागू होता है।</string>
-
     <string name="feat_hide_online_title">ऑनलाइन छिपाएं</string>
     <string name="feat_hide_online_desc">सक्रिय ऑनलाइन स्थिति छिपाएं।</string>
     <string name="feat_hide_online_tip">कम्पेनियन मॉड्यूल द्वारा लागू।</string>
@@ -303,7 +281,6 @@
     <string name="feat_hide_media_title">गैलरी से मीडिया छिपाएं</string>
     <string name="feat_hide_media_desc">चुने गए मीडिया प्रकार गैलरी में न दिखें।</string>
     <string name="feat_hide_media_tip">प्रकार वार फ़िल्टर करें।</string>
-
     <string name="feat_unsaved_num_title">अनसेव नंबर संदेश</string>
     <string name="feat_unsaved_num_desc">संपर्क सहेजे बिना चैट खोलें।</string>
     <string name="feat_unsaved_num_tip">देश कोड सहित नंबर डालें।</string>
@@ -331,7 +308,6 @@
     <string name="feat_status_enh_title">स्टेटस विस्तार</string>
     <string name="feat_status_enh_desc">250 अक्षर और 7 मिनट तक वीडियो।</string>
     <string name="feat_status_enh_tip">टारगेट बिल्ड पर निर्भर।</string>
-
     <string name="feat_dual_wa_title">डुअल खाता</string>
     <string name="feat_dual_wa_desc">द्वितीयक खाते की पेयरिंग प्रबंधित करें।</string>
     <string name="feat_dual_wa_tip">टारगेट रीस्टार्ट आवश्यक।</string>
@@ -344,7 +320,6 @@
     <string name="feat_unlimited_chats_title">असीमित चैट सीमा</string>
     <string name="feat_unlimited_chats_desc">पिन या सक्रिय चैट सीमा हटाएं।</string>
     <string name="feat_unlimited_chats_tip">टारगेट रीस्टार्ट आवश्यक।</string>
-
     <string name="feat_master_title">मुख्य मॉड्यूल स्विच</string>
     <string name="feat_master_desc">सभी मॉड्यूल ओवरराइड चालू या बंद करें।</string>
     <string name="feat_master_tip">बूट पर जांचा जाता है।</string>
@@ -357,4 +332,49 @@
     <string name="feat_reduce_motion_title">एनीमेशन कम करें</string>
     <string name="feat_reduce_motion_desc">इस कंट्रोलर के एनीमेशन घटाएं।</string>
     <string name="feat_reduce_motion_tip">सिस्टम एनीमेटर स्केल का पालन करता है।</string>
+    <string name="nav_studio">स्टूडियो</string>
+    <string name="home_active_summary">%1$d सुविधाएं सक्रिय</string>
+    <string name="home_presets_title">त्वरित प्रोफ़ाइल</string>
+    <string name="home_hook_health_title">हुक इंजन स्थिति</string>
+    <string name="stat_root">रूट</string>
+    <string name="stat_scope">स्कोप</string>
+    <string name="stat_target">लक्ष्य</string>
+    <string name="action_apply_short">लागू करें</string>
+    <string name="action_request_scope">स्कोप सक्षम करें</string>
+    <string name="action_hot_reload">हॉट रीलोड</string>
+    <string name="action_restore">पुनर्स्थापित करें</string>
+    <string name="action_save_statuses">WhatsApp स्टेटस सहेजें</string>
+    <string name="action_apply_nomedia">गैलरी छिपाएं (.nomedia)</string>
+    <string name="apply_success_live">लाइव लागू (%1$d मि.से.)</string>
+    <string name="apply_success_synced">RemotePrefs से सिंक हुआ</string>
+    <string name="metric_active">सक्रिय</string>
+    <string name="metric_unsupported">मैपिंग</string>
+    <string name="metric_errors">त्रुटियां</string>
+    <string name="metric_blocked">रोके गए</string>
+    <string name="preset_ghost_title">घोस्ट प्राइवेसी</string>
+    <string name="preset_ghost_sub">टिक, स्टेटस व्यू और ऑनलाइन छिपाएं</string>
+    <string name="preset_ios_title">iOS 18 क्लासिक</string>
+    <string name="preset_ios_sub">नीला क्रोम और गोलाकार फ़ॉन्ट</string>
+    <string name="preset_oled_title">OLED स्टील्थ</string>
+    <string name="preset_oled_sub">शुद्ध काला थीम और स्टेटस ब्लर</string>
+    <string name="preset_media_title">मीडिया प्रो</string>
+    <string name="preset_media_sub">HD सीमा, 50MB वीडियो और सेवर</string>
+    <string name="preview_online_label">ऑनलाइन</string>
+    <string name="preview_hidden_label">छिपा हुआ</string>
+    <string name="preview_composer_hint">संदेश</string>
+    <string name="studio_title">स्टूडियो</string>
+    <string name="studio_subtitle">लाइव iOS 18 थीम, बबल, आइकन और ब्लर</string>
+    <string name="studio_tab_chat">चैट रूम</string>
+    <string name="studio_tab_status">स्टेटस ब्लर</string>
+    <string name="studio_themes_header">थीम और रंग पैलेट</string>
+    <string name="studio_bubbles_header">चैट बबल शैली</string>
+    <string name="studio_icons_header">ऐप आइकन शैली</string>
+    <string name="studio_blur_hint">स्टेटस व्यूअर में असली RenderEffect ब्लर लागू करता है</string>
+    <string name="studio_type_header">टाइपोग्राफ़ी और संपादित बैज</string>
+    <string name="tools_libxposed_title">libxposed API 101/102 सेवा</string>
+    <string name="tools_remote_prefs">RemotePreferences</string>
+    <string name="tools_running_targets">चल रहे लक्ष्य</string>
+    <string name="tools_quick_utils">रूट त्वरित उपकरण</string>
+    <string name="tools_save_statuses_desc">.Statuses को Pictures/WPIOS Status में कॉपी करें</string>
+    <string name="tools_nomedia_desc">WhatsApp मीडिया फ़ोल्डर में .nomedia लागू/हटाएं</string>
 </resources>
