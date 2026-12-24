@@ -339,7 +339,7 @@ object IosHomePilot {
         // Hide the stock nav only if every tab has a clickable stock target to
         // forward to. Otherwise keep it visible and park our bar above it, so
         // the Home menu stays pressable no matter what.
-        val canSwitchAll = activeTabs.indices.isNotEmpty() && activeTabs.indices.all { index ->
+        val canSwitchAll = activeTabs.isNotEmpty() && activeTabs.indices.all { index ->
             state.tabTargets[index]?.get()?.let { clickableSelfOrAncestor(it) } != null
         }
         state.stockHidden = canSwitchAll
