@@ -4,6 +4,12 @@ All notable changes to WPIOS (`com.mbios.line`) are documented here.
 
 ## [Unreleased]
 
+### Fixed — iOS tab bar rendered full-screen at the top (2.0.2)
+- Device screenshot 2026-12-24: pilot tab bar sat over the status bar, the whole WhatsApp screen was dimmed, and the stock bottom nav was hidden. Root cause: the bar's `MATCH_PARENT` background layer lived inside `WRAP_CONTENT`-height ancestors, so the bar expanded full-screen. Bar, frame, and column now carry an exact 53dp height; the background matches only that frame. A post-layout log (`ios pilot bar bounds top=… height=…`) self-checks the strip on device.
+- Removed the pointless RenderEffect blur on the solid background layer; solid translucent iOS material only (`#E61C1C1E` dark / `#E6F2F2F7` light), hairline top, 25dp icons, 10sp labels, full-height tab touch targets.
+- Tab labels reuse the stock tab's visible text (locale always matches WhatsApp), falling back to Indonesian: Chat / Pembaruan / Komunitas / Panggilan.
+- Version bumped to `2.0.2` (versionCode 4).
+
 ### Fixed — Apply now restarts WhatsApp; pilot failures are visible (2.0.1)
 - Version bumped to `2.0.1` (versionCode 3) so the installed build is verifiable in About.
 - Auto force-stop on apply (`module.auto_force_stop`, default on): after a successful apply with actual pending changes and root opted in, WhatsApp is force-stopped automatically so the running process cannot keep serving old module code/config (device report: pilot installed, Home unchanged, no restart). Empty applies never restart WhatsApp; without root opt-in behaviour is unchanged.

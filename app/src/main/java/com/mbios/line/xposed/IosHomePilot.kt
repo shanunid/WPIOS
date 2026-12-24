@@ -9,8 +9,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
 import android.view.Gravity
@@ -45,12 +43,14 @@ object IosHomePilot {
 
     private data class TabSpec(val label: String, val keywords: List<String>, val iconKind: Int)
 
-    // Keywords cover English + Indonesian WhatsApp locales (contentDescription/text).
+    // Fallback labels match stock WhatsApp's Indonesian locale; when the stock
+    // tab target carries visible text, that text is reused instead (see
+    // stockLabelText). Keywords cover English + Indonesian locales.
     private val TABS = listOf(
-        TabSpec("Chats", listOf("chats", "chat", "obrolan"), TabIconView.KIND_CHAT),
-        TabSpec("Updates", listOf("updates", "pembaruan", "status"), TabIconView.KIND_UPDATES),
-        TabSpec("Communities", listOf("communities", "komunitas"), TabIconView.KIND_COMMUNITIES),
-        TabSpec("Calls", listOf("calls", "panggilan", "telepon"), TabIconView.KIND_CALLS),
+        TabSpec("Chat", listOf("chat", "chats", "obrolan"), TabIconView.KIND_CHAT),
+        TabSpec("Pembaruan", listOf("pembaruan", "updates", "status"), TabIconView.KIND_UPDATES),
+        TabSpec("Komunitas", listOf("komunitas", "communities"), TabIconView.KIND_COMMUNITIES),
+        TabSpec("Panggilan", listOf("panggilan", "calls", "telepon"), TabIconView.KIND_CALLS),
     )
 
     private class PilotState(val dark: Boolean) {
@@ -342,21 +342,22 @@ object IosHomePilot {
         val selectedColor = Color.parseColor(if (dark) "#0A84FF" else "#007AFF")
         val unselectedColor = Color.parseColor(if (dark) "#98989F" else "#8E8E93")
 
+        // Exact bar height everywhere. Device bug 2026-12-24: a MATCH_PARENT
+        // background inside WRAP_CONTENT ancestors expanded the bar full-screen,
+        // dimming WhatsApp and parking the tabs at the top over the status bar.
+        // No ancestor of the background may be wrap-content height again.
+        val barHeight = (53 * density).toInt()
+        val hairlineHeight = (0.6f * density).toInt().coerceAtLeast(1)
         val bar = LinearLayout(activity).apply {
             tag = TAB_BAR_TAG
             orientation = LinearLayout.VERTICAL
             elevation = 12f * density
         }
-        // Background layer: translucent material. RenderEffect blurs only this
-        // content-free layer, so icons/labels stay sharp; true backdrop blur is
-        // not available for an in-window overlay without capturing the decor.
+        // Background layer: solid translucent iOS material only. A RenderEffect
+        // blur here would blur its own solid colour (pointless) and true
+        // backdrop blur is unavailable for an in-window overlay.
         val background = View(activity).apply {
-            setBackgroundColor(Color.parseColor(if (dark) "#D91C1C1E" else "#D9F2F2F7"))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setRenderEffect(
-                    RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP),
-                )
-            }
+            setBackgroundColor(Color.parseColor(if (dark) "#E61C1C1E" else "#E6F2F2F7"))
         }
         val hairline = View(activity).apply {
             setBackgroundColor(Color.argb(if (dark) 70 else 45, 142, 142, 147))
@@ -371,8 +372,9 @@ object IosHomePilot {
             val icon = TabIconView(activity, spec.iconKind).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
+            val labelText = stockLabelText(state, index, spec)
             val label = TextView(activity).apply {
-                text = spec.label
+                text = labelText
                 textSize = 10f
                 gravity = Gravity.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -383,8 +385,8 @@ object IosHomePilot {
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                contentDescription = spec.label
-                setPadding(0, (6 * density).toInt(), 0, (4 * density).toInt())
+                contentDescription = labelText
+                setPadding(0, (5 * density).toInt(), 0, (3 * density).toInt())
                 setOnClickListener {
                     val act = activityRef.get() ?: return@setOnClickListener
                     onTabClicked(act, index, ctx)
@@ -392,7 +394,7 @@ object IosHomePilot {
             }
             tab.addView(
                 icon,
-                LinearLayout.LayoutParams((26 * density).toInt(), (24 * density).toInt()),
+                LinearLayout.LayoutParams((25 * density).toInt(), (25 * density).toInt()),
             )
             tab.addView(
                 label,
@@ -420,32 +422,35 @@ object IosHomePilot {
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         column.addView(
             hairline,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (0.6f * density).toInt().coerceAtLeast(1)),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, hairlineHeight),
         )
         column.addView(
             tabsRow,
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * density).toInt()),
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                barHeight - hairlineHeight,
+            ),
         )
         frame.addView(
             column,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
         bar.addView(
             frame,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                barHeight,
             ),
         )
 
-        // The bar occupies only its own height at the decor bottom; it is never
+        // The bar occupies exactly barHeight at the decor bottom; it is never
         // a full-screen layer, so touches outside it reach WhatsApp untouched.
         val lp = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
+            barHeight,
         ).apply { gravity = Gravity.BOTTOM }
         root.addView(bar, lp)
         bar.bringToFront()
@@ -456,7 +461,20 @@ object IosHomePilot {
         if (state.stockHidden) {
             stockNav.visibility = View.INVISIBLE
         }
-        bar.post { adjustBottomMargin(activity, state) }
+        bar.post {
+            adjustBottomMargin(activity, state)
+            // Post-layout self-check: proves on device that the bar is a
+            // bottom strip of barHeight, not a full-screen layer again.
+            bar.post {
+                val loc = IntArray(2)
+                runCatching { bar.getLocationOnScreen(loc) }
+                val margin = (bar.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin ?: -1
+                ctx.logInfo(
+                    "ios pilot bar bounds top=${loc[1]} height=${bar.height} " +
+                        "expectedHeight=$barHeight bottomMargin=$margin",
+                )
+            }
+        }
         removeDiagnostic(activity)
         ctx.registry.incrementIntercept("interface.ios_theme")
         ctx.logInfo(
@@ -613,6 +631,29 @@ object IosHomePilot {
         TABS.forEachIndexed { index, spec ->
             findTabTarget(nav, spec)?.let { state.tabTargets[index] = WeakReference(it) }
         }
+    }
+
+    /**
+     * Visible label for our tab: reuse the stock target's own text when it has
+     * any (locale always matches WhatsApp), else the Indonesian fallback.
+     * Badge counts (pure digits) are never labels.
+     */
+    private fun stockLabelText(state: PilotState, index: Int, spec: TabSpec): String {
+        val target = state.tabTargets[index]?.get() ?: return spec.label
+        val texts = mutableListOf<String>()
+        fun walk(view: View) {
+            if (texts.size >= 8) return
+            (view as? TextView)?.text?.toString()?.trim()
+                ?.takeIf { it.isNotEmpty() && it.any { ch -> ch.isLetter() } }
+                ?.let { texts.add(it) }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+        }
+        walk(target)
+        return texts.firstOrNull { text ->
+            spec.keywords.any { keyword -> text.lowercase() == keyword }
+        } ?: texts.firstOrNull { it.length in 2..24 } ?: spec.label
     }
 
     private fun detectSelectedIndex(state: PilotState): Int {
