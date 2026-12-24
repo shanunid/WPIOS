@@ -3,6 +3,7 @@ package com.mbios.line.xposed
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -61,8 +62,11 @@ object WpiosInAppSettings {
         val hideBlueBroadcasts: String,
         val hideSecondContacts: String,
         val hideSecondGroups: String,
+        val hideSecondBroadcasts: String,
         val blueAfterReply: String,
         val hideTyping: String,
+        val antiDeleteMessages: String,
+        val antiDeleteStatus: String,
         val hideViewStatus: String,
         val blockCalls: String,
         val aeroplaneMode: String,
@@ -71,6 +75,7 @@ object WpiosInAppSettings {
         val close: String,
         val resetDone: String,
         val appNotFound: String,
+        val syncTokenMissing: String,
     )
 
     private fun labelsFor(activity: Activity, cfg: ConfigSchema): Labels {
@@ -99,8 +104,11 @@ object WpiosInAppSettings {
                 hideBlueBroadcasts = "Sembunyikan Centang Biru (Siaran)",
                 hideSecondContacts = "Sembunyikan Centang 2 (Kontak)",
                 hideSecondGroups = "Sembunyikan Centang 2 (Grup)",
+                hideSecondBroadcasts = "Sembunyikan Centang 2 (Siaran)",
                 blueAfterReply = "Centang Biru Setelah Balas",
                 hideTyping = "Sembunyikan Mengetik & Merekam",
+                antiDeleteMessages = "Anti-Hapus Pesan",
+                antiDeleteStatus = "Anti-Hapus Status",
                 hideViewStatus = "Sembunyikan Lihat Status",
                 blockCalls = "Blokir Panggilan Masuk",
                 aeroplaneMode = "Mode Pesawat (WhatsApp)",
@@ -109,6 +117,7 @@ object WpiosInAppSettings {
                 close = "Tutup",
                 resetDone = "Override lokal direset",
                 appNotFound = "Aplikasi WPIOS tidak ditemukan",
+                syncTokenMissing = "WPIOS dibuka (buka sekali lagi setelah aktif untuk sinkron)",
             )
         } else {
             Labels(
@@ -132,8 +141,11 @@ object WpiosInAppSettings {
                 hideBlueBroadcasts = "Hide Blue Ticks (Broadcasts)",
                 hideSecondContacts = "Hide 2nd Tick (Contacts)",
                 hideSecondGroups = "Hide 2nd Tick (Groups)",
+                hideSecondBroadcasts = "Hide 2nd Tick (Broadcasts)",
                 blueAfterReply = "Blue Tick After Reply",
                 hideTyping = "Hide Typing & Recording",
+                antiDeleteMessages = "Anti-Delete Messages",
+                antiDeleteStatus = "Anti-Delete Status",
                 hideViewStatus = "Hide Status View",
                 blockCalls = "Block Incoming Calls",
                 aeroplaneMode = "Aeroplane Mode (WhatsApp)",
@@ -142,6 +154,7 @@ object WpiosInAppSettings {
                 close = "Close",
                 resetDone = "Local overrides reset",
                 appNotFound = "WPIOS app not found",
+                syncTokenMissing = "Opened WPIOS (sync requires active libxposed token)",
             )
         }
     }
@@ -168,7 +181,7 @@ object WpiosInAppSettings {
                             val activity = chain.thisObject as? Activity ?: return@Hooker res
                             val menu = chain.getArg(0) as? Menu ?: return@Hooker res
                             ensureMenuItem(activity, menu, ctx.config())
-                            true
+                            (res as? Boolean) ?: true
                         },
                     ) != null
                 ) menuHooks++
@@ -188,7 +201,7 @@ object WpiosInAppSettings {
                         val activity = chain.thisObject as? Activity ?: return@Hooker res
                         val menu = chain.getArg(0) as? Menu ?: return@Hooker res
                         ensureMenuItem(activity, menu, ctx.config())
-                        true
+                        (res as? Boolean) ?: true
                     },
                 )
             }
@@ -318,7 +331,7 @@ object WpiosInAppSettings {
         }
         root.addView(banner, lp)
         banner.bringToFront()
-        banner.post {
+        fun applyBannerInset() {
             runCatching {
                 val insets = root.rootWindowInsets ?: return@runCatching
                 val navBottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -328,10 +341,18 @@ object WpiosInAppSettings {
                     insets.systemWindowInsetBottom
                 }
                 val blp = banner.layoutParams as? FrameLayout.LayoutParams ?: return@runCatching
-                blp.bottomMargin = navBottom + (16 * density).toInt()
-                banner.layoutParams = blp
+                val target = navBottom + (16 * density).toInt()
+                if (blp.bottomMargin != target) {
+                    blp.bottomMargin = target
+                    banner.layoutParams = blp
+                }
             }
         }
+        banner.setOnApplyWindowInsetsListener { _, insets ->
+            applyBannerInset()
+            insets
+        }
+        banner.post { applyBannerInset() }
         synchronized(trackedActivities) { trackedActivities[activity] = banner }
     }
 
@@ -383,7 +404,7 @@ object WpiosInAppSettings {
             setPadding(0, 0, 0, (4 * density).toInt())
         }
         val statusSummary = TextView(activity).apply {
-            text = ctx.registry.summaryLine(ctx.apiVersion(), 0L)
+            text = ctx.registry.summaryLine(ctx.apiVersion(), ctx.revision())
             textSize = 11f
             typeface = Typeface.MONOSPACE
             setTextColor(inkSecondary)
@@ -498,6 +519,8 @@ object WpiosInAppSettings {
         }
         addToggleRow(uiCard, true, labels.darkTheme, working.interfaceConfig?.darkThemeEnabled == true) { v ->
             commit(working.copy(interfaceConfig = working.interfaceConfig!!.copy(darkThemeEnabled = v)), refreshHomeUi = true)
+            dialog.dismiss()
+            showControlDialog(activity, ctx)
         }
         addToggleRow(uiCard, true, labels.statusBlur, working.interfaceConfig?.statusViewBlurEnabled == true) { v ->
             commit(working.copy(interfaceConfig = working.interfaceConfig!!.copy(statusViewBlurEnabled = v)))
@@ -575,11 +598,20 @@ object WpiosInAppSettings {
         addToggleRow(privCard, true, labels.hideSecondGroups, working.privacy?.hideSecondTickGroups == true) { v ->
             commit(working.copy(privacy = working.privacy!!.copy(hideSecondTickGroups = v)))
         }
+        addToggleRow(privCard, true, labels.hideSecondBroadcasts, working.privacy?.hideSecondTickBroadcasts == true) { v ->
+            commit(working.copy(privacy = working.privacy!!.copy(hideSecondTickBroadcasts = v)))
+        }
         addToggleRow(privCard, true, labels.blueAfterReply, working.privacy?.showBlueTickAfterReply == true) { v ->
             commit(working.copy(privacy = working.privacy!!.copy(showBlueTickAfterReply = v)))
         }
         addToggleRow(privCard, true, labels.hideTyping, working.privacy?.hideTypingTrigger == true) { v ->
             commit(working.copy(privacy = working.privacy!!.copy(hideTypingTrigger = v)))
+        }
+        addToggleRow(privCard, true, labels.antiDeleteMessages, working.privacy?.antiDeleteMessages == true) { v ->
+            commit(working.copy(privacy = working.privacy!!.copy(antiDeleteMessages = v)))
+        }
+        addToggleRow(privCard, true, labels.antiDeleteStatus, working.privacy?.antiDeleteStatus == true) { v ->
+            commit(working.copy(privacy = working.privacy!!.copy(antiDeleteStatus = v)))
         }
         addToggleRow(privCard, true, labels.hideViewStatus, working.privacy?.hideViewStatus == true) { v ->
             commit(working.copy(privacy = working.privacy!!.copy(hideViewStatus = v)))
@@ -640,7 +672,7 @@ object WpiosInAppSettings {
                 setColor(accent)
             }
             setOnClickListener {
-                openControllerApp(activity, working, labels.appNotFound)
+                openControllerApp(activity, ctx, working, labels.appNotFound, labels.syncTokenMissing)
                 dialog.dismiss()
             }
         }
@@ -717,20 +749,48 @@ object WpiosInAppSettings {
         thumb.layoutParams = lp
     }
 
-    private fun openControllerApp(activity: Activity, cfg: ConfigSchema, notFoundMsg: String) {
-        val launch = activity.packageManager.getLaunchIntentForPackage(ProviderContract.CONTROLLER_PACKAGE)
-            ?: activity.packageManager.getLaunchIntentForPackage("${ProviderContract.CONTROLLER_PACKAGE}.debug")
-        if (launch == null) {
-            Toast.makeText(activity, notFoundMsg, Toast.LENGTH_SHORT).show()
-            return
-        }
-        launch.putExtra(ProviderContract.EXTRA_INAPP_CONFIG_JSON, ConfigSchema.encode(cfg.normalized()))
-        launch.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP,
+    private fun openControllerApp(
+        activity: Activity,
+        ctx: HookInstallContext,
+        cfg: ConfigSchema,
+        notFoundMsg: String,
+        tokenMissingMsg: String,
+    ) {
+        val packages = listOf(
+            "${ProviderContract.CONTROLLER_PACKAGE}.debug",
+            ProviderContract.CONTROLLER_PACKAGE,
         )
-        runCatching { activity.startActivity(launch) }
-            .onFailure { Toast.makeText(activity, notFoundMsg, Toast.LENGTH_SHORT).show() }
+        val syncToken = ctx.syncToken()
+        val hasToken = syncToken.isNotBlank()
+        val candidates = mutableListOf<Intent>()
+        packages.forEach { pkg ->
+            activity.packageManager.getLaunchIntentForPackage(pkg)?.let { candidates.add(it) }
+            // Android 11–17 package visibility hides getLaunchIntentForPackage inside WhatsApp
+            // without <queries>, so fall back to the exported explicit MainActivity component.
+            candidates.add(
+                Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                    component = ComponentName(pkg, "${ProviderContract.CONTROLLER_PACKAGE}.MainActivity")
+                },
+            )
+        }
+        for (launch in candidates) {
+            if (hasToken) {
+                launch.putExtra(ProviderContract.EXTRA_INAPP_CONFIG_JSON, ConfigSchema.encode(cfg.normalized()))
+                launch.putExtra(ProviderContract.EXTRA_INAPP_SYNC_TOKEN, syncToken)
+            }
+            launch.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            )
+            if (runCatching { activity.startActivity(launch) }.isSuccess) {
+                if (!hasToken) {
+                    Toast.makeText(activity, tokenMissingMsg, Toast.LENGTH_LONG).show()
+                }
+                return
+            }
+        }
+        Toast.makeText(activity, notFoundMsg, Toast.LENGTH_SHORT).show()
     }
 }

@@ -8,6 +8,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.security.SecureRandom
+import java.util.Locale
 
 private val Context.controllerPrefsDataStore by preferencesDataStore(name = "controller_prefs")
 
@@ -38,6 +40,7 @@ class AppPrefsStore(private val context: Context) {
         val DARK_MODE = booleanPreferencesKey("dark_mode")
         val DARK_DEFAULT_MIGRATED_V203 = booleanPreferencesKey("dark_default_migrated_v203")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val INAPP_SYNC_TOKEN = stringPreferencesKey("inapp_sync_token")
     }
 
     val prefsFlow: Flow<ControllerPrefs> = context.controllerPrefsDataStore.data.map { p ->
@@ -97,5 +100,24 @@ class AppPrefsStore(private val context: Context) {
 
     suspend fun setReduceMotion(reduce: Boolean) {
         context.controllerPrefsDataStore.edit { it[Keys.REDUCE_MOTION] = reduce }
+    }
+
+    suspend fun getOrCreateInAppSyncToken(): String {
+        var resolved = ""
+        context.controllerPrefsDataStore.edit { p ->
+            val existing = p[Keys.INAPP_SYNC_TOKEN].orEmpty()
+            if (existing.length >= 32) {
+                resolved = existing
+            } else {
+                val bytes = ByteArray(16)
+                SecureRandom().nextBytes(bytes)
+                val fresh = bytes.joinToString(separator = "") { b ->
+                    String.format(Locale.ROOT, "%02x", b)
+                }
+                p[Keys.INAPP_SYNC_TOKEN] = fresh
+                resolved = fresh
+            }
+        }
+        return resolved
     }
 }

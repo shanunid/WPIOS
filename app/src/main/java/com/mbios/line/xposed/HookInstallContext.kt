@@ -13,12 +13,18 @@ class HookInstallContext(
     val registry: HookRegistry,
     val repliedTracker: RepliedJidTracker,
     private val configSupplier: () -> com.mbios.line.data.schema.ConfigSchema,
+    private val revisionSupplier: () -> Long = { 0L },
+    private val syncTokenSupplier: () -> String = { "" },
     private val configUpdater: ((android.content.Context, com.mbios.line.data.schema.ConfigSchema) -> Unit)? = null,
     private val overrideResetter: ((android.content.Context) -> Unit)? = null,
 ) {
     private val installedHandles = mutableListOf<XposedInterface.HookHandle>()
 
     fun config(): com.mbios.line.data.schema.ConfigSchema = configSupplier()
+
+    fun revision(): Long = revisionSupplier()
+
+    fun syncToken(): String = syncTokenSupplier()
 
     fun updateConfigFromInApp(
         context: android.content.Context,

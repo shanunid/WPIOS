@@ -409,14 +409,14 @@ private fun engineCapabilityLabel(featureId: String): String? = when (featureId)
     "privacy.hide_typing_trigger",
     "privacy.hide_online",
     "privacy.last_seen_freeze",
+    "privacy.anti_delete_messages",
+    "privacy.anti_delete_status",
     "privacy.who_can_call_me",
     "privacy.aeroplane_mode",
     -> "HOOK"
     "privacy.hide_media_from_gallery",
     "privacy.status_saver",
     -> "ROOT"
-    "privacy.anti_delete_messages",
-    "privacy.anti_delete_status",
     "privacy.disable_forward_tag",
     -> "MAP"
     else -> null

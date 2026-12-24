@@ -36,6 +36,9 @@ class WpiosXposedEntry : XposedModule() {
     private var currentRevision: Long = 0L
 
     @Volatile
+    private var syncToken: String = ""
+
+    @Volatile
     private var remoteConfigPair: Pair<ConfigSchema, Long>? = null
 
     @Volatile
@@ -57,6 +60,11 @@ class WpiosXposedEntry : XposedModule() {
     private var reloadReceiver: BroadcastReceiver? = null
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == ProviderContract.REMOTE_KEY_SYNC_TOKEN || key == null) {
+            runCatching {
+                syncToken = prefs.getString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, "").orEmpty()
+            }
+        }
         if (key == ProviderContract.REMOTE_KEY_CONFIG_JSON ||
             key == ProviderContract.REMOTE_KEY_CONFIG_REVISION ||
             key == null
@@ -151,6 +159,10 @@ class WpiosXposedEntry : XposedModule() {
     }
 
     private fun refreshConfigFromRemotePrefs(prefs: SharedPreferences) {
+        runCatching {
+            val token = prefs.getString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, null)
+            if (!token.isNullOrBlank()) syncToken = token
+        }
         val loaded = HookConfigReader.readFromRemotePrefs(prefs) ?: return
         remoteConfigPair = loaded
         recomputeEffectiveConfig("remotePrefs")
@@ -192,6 +204,8 @@ class WpiosXposedEntry : XposedModule() {
             registry = registry,
             repliedTracker = repliedTracker,
             configSupplier = { currentConfig },
+            revisionSupplier = { currentRevision },
+            syncTokenSupplier = { syncToken },
             configUpdater = { context, next -> applyInAppOverride(context, next) },
             overrideResetter = { context -> resetInAppOverrides(context) },
         )

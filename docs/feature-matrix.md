@@ -26,14 +26,14 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`55` total fe
 | `privacy.hide_blue_tick_contacts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_blue_tick` |
 | `privacy.hide_blue_tick_groups` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_blue_tick` |
 | `privacy.hide_blue_tick_broadcasts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_blue_tick` |
-| `privacy.hide_second_tick_contacts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_second_tick` |
-| `privacy.hide_second_tick_groups` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_second_tick` |
-| `privacy.hide_second_tick_broadcasts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`) | No | `cap_second_tick` |
+| `privacy.hide_second_tick_contacts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`); hooks `X.12s.A0e` on WA 2.27.1.71 | No | `cap_second_tick` |
+| `privacy.hide_second_tick_groups` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`); hooks `X.12s.A0e` on WA 2.27.1.71 | No | `cap_second_tick` |
+| `privacy.hide_second_tick_broadcasts` | Privacy | `false` | Apply-to (`all`, `except_selected`, `only_selected`); hooks `X.12s.A0e`/`A0f` on WA 2.27.1.71 | No | `cap_second_tick` |
 | `privacy.show_blue_tick_after_reply` | Privacy | `false` | None | No | `cap_blue_after_reply` |
 | `privacy.hide_typing_trigger` | Privacy | `false` | Hooks `X.Cj9.A01` (`sendComposing`) on WA 2.27.1.71 | No | `cap_hide_typing` |
-| `privacy.anti_delete_messages` | Privacy | `false` | None | No | `cap_anti_revoke` |
-| `privacy.hide_view_status` | Privacy | `false` | None | No | `cap_hide_status_view` |
-| `privacy.anti_delete_status` | Privacy | `false` | None | No | `cap_anti_delete_status` |
+| `privacy.anti_delete_messages` | Privacy | `false` | Hooks `X.1CK.A02` (`X.1xg`, incoming only) on WA 2.27.1.71 | No | `cap_anti_revoke` |
+| `privacy.hide_view_status` | Privacy | `false` | Hooks `Job.A0Z` (`receiptClass="status"` / `status@broadcast` / newsletter view) | No | `cap_hide_status_view` |
+| `privacy.anti_delete_status` | Privacy | `false` | Hooks `X.1CK.A02` (`status@broadcast`, incoming only) on WA 2.27.1.71 | No | `cap_anti_delete_status` |
 | `privacy.status_saver` | Privacy | `false` | None | No | `cap_status_saver` |
 | `privacy.disable_forward_tag` | Privacy | `false` | None | No | `cap_disable_forward_tag` |
 | `privacy.who_can_call_me` | Privacy | `false` (`everyone`) | `everyone`, `contacts`, `nobody`, `selected` + overrides | No | `cap_call_privacy` |

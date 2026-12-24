@@ -37,20 +37,49 @@ object SignatureScanner {
     const val WA_LEGACY_BOTTOM_NAV = "com.whatsapp.home.ui.HomeLegacyBottomNavigationView"
     const val WA_BOTTOM_BAR_BASE_1 = "X.1N4"
     const val WA_BOTTOM_BAR_BASE_2 = "X.1N2"
+    const val WA_MENU_VIEW_ITEMS_FIELD = "A0J"
 
     // Presence & chatstate obfuscated targets verified in WhatsApp 2.27.1.71 DEX
     // X.13u.A00(X.13u, boolean): logs "presencestatemanager/setAvailable/new-state:"
     const val WA_PRESENCE_MANAGER = "X.13u"
     const val WA_PRESENCE_SET_AVAILABLE = "A00"
+    const val WA_PRESENCE_STATE_PROVIDER_FIELD = "A03"
+    const val WA_PRESENCE_STATE_INT_FIELD = "A00"
     // X.Cj9.A01(X.0CU, UserJid, X.Cj9, int): logs "HandleMeComposing/sendComposing; toJid="
     const val WA_CHATSTATE_SENDER = "X.Cj9"
     const val WA_CHATSTATE_SEND_COMPOSING = "A01"
     const val WA_JID_HOLDER = "X.0CU"
     const val WA_USER_JID = "com.whatsapp.infra.core.jid.UserJid"
 
-    // Revoked message targets observed in WhatsApp 2.27.1.71 DEX (kept unhooked until return contract is verified)
-    const val WA_REVOKED_MSG_STORE = "X.EkC"
-    const val WA_REVOKED_MSG_FACTORY = "X.1Cc"
+    // Delivery receipt (2nd tick) targets verified in WhatsApp 2.27.1.71 DEX
+    // X.12s.A0e(X.1KM, X.F69, X.EDK, int): logs "ReadReceipts/sendDeliveryReceiptIfNotRetry"
+    // X.12s.A0f(X.1KM, X.EDK): status/broadcast delivery receipt path
+    const val WA_DELIVERY_RECEIPT_HELPER = "X.12s"
+    const val WA_DELIVERY_SEND_METHOD = "A0e"
+    const val WA_DELIVERY_STATUS_METHOD = "A0f"
+    const val WA_DELIVERY_ARG_ACKABLE = "X.1KM"
+    const val WA_DELIVERY_ARG_CTX = "X.F69"
+    const val WA_DELIVERY_ARG_STANZA = "X.EDK"
+    const val WA_DELIVERY_STANZA_JID_FIELD = "A07"
+
+    // Revoke (anti-delete messages & status) targets verified in WhatsApp 2.27.1.71 DEX
+    // X.1CK.A02(X.1CK, X.18K, int, boolean, boolean): X.LEw
+    const val WA_REVOKE_PROCESSOR = "X.1CK"
+    const val WA_REVOKE_PROCESS_METHOD = "A02"
+    const val WA_FMESSAGE_BASE = "X.18K"
+    const val WA_FMESSAGE_KEY_FIELD = "A0j"
+    const val WA_FMESSAGE_TYPE_FIELD = "A0i"
+    const val WA_FMESSAGE_KEY_JID_FIELD = "A00"
+    const val WA_FMESSAGE_KEY_FROM_ME_FIELD = "A02"
+    const val WA_REVOKE_MSG_CLASS = "X.1xg"
+    const val WA_REVOKE_RESULT = "X.LEw"
+    const val WA_REVOKE_REASON_IFACE = "X.MFI"
+    const val WA_REVOKE_FAILURE_UNIT = "X.LtE"
+    const val WA_REVOKE_MSG_STORE = "X.EkC"
+    const val WA_REVOKE_MSG_FACTORY = "X.1Cc"
+
+    // VoIP call info accessor verified in WhatsApp 2.27.1.71 DEX
+    const val WA_VOIP_GET_CALL_INFO = "A09"
 
     val OBSERVED_ACTIVITIES = listOf(
         WA_HOME_ACTIVITY,
@@ -157,6 +186,18 @@ object SignatureScanner {
         if (target == null) return false
         val field = findFieldOrNull(target.javaClass, fieldName) ?: return false
         return runCatching { field.getBoolean(target) }.getOrDefault(false)
+    }
+
+    fun readIntField(target: Any?, fieldName: String): Int? {
+        if (target == null) return null
+        val field = findFieldOrNull(target.javaClass, fieldName) ?: return null
+        return runCatching { field.getInt(target) }.getOrNull()
+    }
+
+    fun readObjectField(target: Any?, fieldName: String): Any? {
+        if (target == null) return null
+        val field = findFieldOrNull(target.javaClass, fieldName) ?: return null
+        return runCatching { field.get(target) }.getOrNull()
     }
 
     fun matchesAnyActivity(className: String?): Boolean =

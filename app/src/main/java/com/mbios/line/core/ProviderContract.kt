@@ -45,6 +45,7 @@ object ProviderContract {
     const val REMOTE_KEY_CONFIG_REVISION = "config_revision"
     const val REMOTE_KEY_CORRELATION_ID = "correlation_id"
     const val REMOTE_KEY_UPDATED_AT = "updated_at_ms"
+    const val REMOTE_KEY_SYNC_TOKEN = "sync_token"
 
     // Provider cursor columns
     const val COLUMN_JSON = "json"
@@ -76,6 +77,7 @@ object ProviderContract {
     const val EXTRA_STATE = "com.mbios.line.extra.STATE"
     const val EXTRA_REASON = "com.mbios.line.extra.REASON"
     const val EXTRA_INAPP_CONFIG_JSON = "com.mbios.line.extra.INAPP_CONFIG_JSON"
+    const val EXTRA_INAPP_SYNC_TOKEN = "com.mbios.line.extra.INAPP_SYNC_TOKEN"
 
     // In-WhatsApp control menu local override prefs (merged by revision against RemotePreferences)
     const val INAPP_OVERRIDE_PREFS = "wpios_inapp_overrides"

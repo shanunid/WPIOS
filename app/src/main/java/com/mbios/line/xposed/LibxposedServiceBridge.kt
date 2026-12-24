@@ -61,6 +61,9 @@ object LibxposedServiceBridge {
     @Volatile
     private var activeService: XposedService? = null
 
+    @Volatile
+    private var pendingSyncToken: String = ""
+
     private val _status = MutableStateFlow(LibxposedStatus())
     val status: StateFlow<LibxposedStatus> = _status.asStateFlow()
 
@@ -73,6 +76,7 @@ object LibxposedServiceBridge {
                     val name = runCatching { service.frameworkName }.getOrDefault("libxposed")
                     val api = runCatching { service.apiVersion }.getOrDefault(0)
                     ModuleBridge.updateFromService(active = true, apiVersion = api, frameworkName = name)
+                    commitSyncTokenIfReady()
                     refreshStatus()
                     AppLog.i(
                         LogTag.CHANNEL,
@@ -149,6 +153,28 @@ object LibxposedServiceBridge {
         }
     }
 
+    fun publishSyncToken(token: String) {
+        if (token.isBlank()) return
+        pendingSyncToken = token
+        commitSyncTokenIfReady()
+    }
+
+    private fun commitSyncTokenIfReady() {
+        val service = activeService ?: return
+        val token = pendingSyncToken
+        if (token.isBlank()) return
+        runCatching {
+            val props = service.frameworkProperties
+            if ((props and XposedService.PROP_CAP_REMOTE) == 0L) return@runCatching
+            val prefs = service.getRemotePreferences(ProviderContract.REMOTE_PREFS_GROUP)
+            if (prefs.getString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, null) != token) {
+                prefs.edit()
+                    .putString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, token)
+                    .commit()
+            }
+        }
+    }
+
     fun writeRemoteConfig(
         configJson: String,
         schemaVersion: Int,
@@ -163,13 +189,17 @@ object LibxposedServiceBridge {
                 return@runCatching false
             }
             val prefs = service.getRemotePreferences(ProviderContract.REMOTE_PREFS_GROUP)
-            prefs.edit()
+            val editor = prefs.edit()
                 .putString(ProviderContract.REMOTE_KEY_CONFIG_JSON, configJson)
                 .putInt(ProviderContract.REMOTE_KEY_SCHEMA_VERSION, schemaVersion)
                 .putLong(ProviderContract.REMOTE_KEY_CONFIG_REVISION, revision)
                 .putString(ProviderContract.REMOTE_KEY_CORRELATION_ID, correlationId)
                 .putLong(ProviderContract.REMOTE_KEY_UPDATED_AT, System.currentTimeMillis())
-                .commit()
+            val token = pendingSyncToken
+            if (token.isNotBlank()) {
+                editor.putString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, token)
+            }
+            editor.commit()
         }.onSuccess { ok ->
             if (ok) {
                 AppLog.i(

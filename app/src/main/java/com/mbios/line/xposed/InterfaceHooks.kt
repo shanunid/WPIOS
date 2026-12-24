@@ -376,7 +376,7 @@ object InterfaceHooks {
         val queue = ArrayDeque<View>()
         queue.add(root)
         var visited = 0
-        while (queue.isNotEmpty() && visited < 400) {
+        while (queue.isNotEmpty() && visited < 2000) {
             val view = queue.removeFirst()
             visited++
             val name = view.javaClass.name

@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 
 sealed interface UiEvent {
@@ -198,6 +199,8 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         launched = true
         viewModelScope.launch(Dispatchers.IO) {
             app.prefsStore.ensureDarkDefaultMigrated()
+            val syncToken = app.prefsStore.getOrCreateInAppSyncToken()
+            LibxposedServiceBridge.publishSyncToken(syncToken)
             val prefs = app.prefsStore.snapshot()
             val applied = app.configStore.readApplied()
             val draft = app.configStore.readDraft()
@@ -360,19 +363,34 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) { app.prefsStore.setDarkMode(dark) }
     }
 
-    fun syncConfigFromInAppMenu(rawJson: String) {
-        val parsed = com.mbios.line.xposed.HookConfigReader.parseJsonStrictly(rawJson) ?: run {
-            AppLog.w(LogTag.CONFIG, "ignored invalid in-app sync payload")
-            return
+    fun syncConfigFromInAppMenu(rawJson: String, providedToken: String) {
+        viewModelScope.launch {
+            val expectedToken = withContext(Dispatchers.IO) {
+                app.prefsStore.getOrCreateInAppSyncToken()
+            }
+            val tokenValid = expectedToken.isNotBlank() &&
+                providedToken.isNotBlank() &&
+                MessageDigest.isEqual(
+                    expectedToken.toByteArray(Charsets.UTF_8),
+                    providedToken.toByteArray(Charsets.UTF_8),
+                )
+            if (!tokenValid) {
+                AppLog.w(LogTag.CONFIG, "rejected unauthenticated in-app sync payload")
+                return@launch
+            }
+            val parsed = com.mbios.line.xposed.HookConfigReader.parseJsonStrictly(rawJson) ?: run {
+                AppLog.w(LogTag.CONFIG, "ignored invalid in-app sync payload")
+                return@launch
+            }
+            val normalized = parsed.normalized()
+            updateDraft(normalized)
+            val dark = normalized.interfaceConfig?.darkThemeEnabled ?: true
+            withContext(Dispatchers.IO) {
+                app.prefsStore.setDarkMode(dark)
+            }
+            AppLog.i(LogTag.CONFIG, "synced config from WhatsApp in-app menu")
+            applyPendingConfig()
         }
-        val normalized = parsed.normalized()
-        updateDraft(normalized)
-        val dark = normalized.interfaceConfig?.darkThemeEnabled ?: true
-        viewModelScope.launch(Dispatchers.IO) {
-            app.prefsStore.setDarkMode(dark)
-        }
-        AppLog.i(LogTag.CONFIG, "synced config from WhatsApp in-app menu")
-        applyPendingConfig()
     }
 
     fun setLanguage(tag: String) {

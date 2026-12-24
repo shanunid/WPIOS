@@ -52,7 +52,7 @@ object ReceiptPolicy {
         if (isSelfSync) return false
 
         val kind = classifyJid(rawJid)
-        if (kind == JidKind.STATUS) {
+        if (kind == JidKind.STATUS || cls == "status") {
             return priv.hideViewStatus == true
         }
 
@@ -99,6 +99,42 @@ object ReceiptPolicy {
             JidKind.BROADCAST -> priv.hideBlueTickBroadcasts == true
             JidKind.CONTACT -> priv.hideBlueTickContacts == true
             JidKind.UNKNOWN -> false
+        }
+    }
+
+    /**
+     * Evaluates whether an outgoing delivery receipt (double grey tick via X.12s.A0e / A0f)
+     * should be suppressed.
+     */
+    fun shouldSuppressDeliveryReceipt(config: ConfigSchema, rawJid: String?): Boolean {
+        val norm = config.normalized()
+        if (norm.masterEnabled != true) return false
+        val priv = norm.privacy ?: return false
+        return when (classifyJid(rawJid)) {
+            JidKind.CONTACT -> priv.hideSecondTickContacts == true
+            JidKind.GROUP -> priv.hideSecondTickGroups == true
+            JidKind.BROADCAST, JidKind.STATUS -> priv.hideSecondTickBroadcasts == true
+            JidKind.UNKNOWN -> false
+        }
+    }
+
+    /**
+     * Evaluates whether an incoming revoke (delete-for-everyone via X.1CK.A02) should be ignored.
+     * Never blocks the user's own revokes (`fromMe == true`).
+     */
+    fun shouldSuppressRevoke(
+        config: ConfigSchema,
+        rawJid: String?,
+        fromMe: Boolean,
+    ): Boolean {
+        if (fromMe) return false
+        val norm = config.normalized()
+        if (norm.masterEnabled != true) return false
+        val priv = norm.privacy ?: return false
+        return if (classifyJid(rawJid) == JidKind.STATUS) {
+            priv.antiDeleteStatus == true
+        } else {
+            priv.antiDeleteMessages == true
         }
     }
 

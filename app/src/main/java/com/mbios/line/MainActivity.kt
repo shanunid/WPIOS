@@ -23,7 +23,7 @@ import com.mbios.line.ui.state.ControllerViewModel
 import com.mbios.line.ui.theme.WpiosTheme
 
 class MainActivity : AppCompatActivity() {
-    private val pendingInAppSyncJson = mutableStateOf<String?>(null)
+    private val pendingInAppSync = mutableStateOf<Pair<String, String>?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         val cachedTag = (newBase.applicationContext as? ControllerApp)?.cachedLanguageTag ?: "system"
@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity() {
                 factory = ControllerViewModel.Factory(app),
             )
             val uiState by vm.uiState.collectAsStateWithLifecycle()
-            val syncPayload by pendingInAppSyncJson
+            val syncPayload by pendingInAppSync
             val effectiveDark = uiState.prefs.darkMode || uiState.activeAccentTheme == "ios_oled_black"
 
             SideEffect {
@@ -55,9 +55,9 @@ class MainActivity : AppCompatActivity() {
 
             LaunchedEffect(uiState.loaded, syncPayload) {
                 val payload = syncPayload
-                if (uiState.loaded && !payload.isNullOrBlank()) {
-                    pendingInAppSyncJson.value = null
-                    vm.syncConfigFromInAppMenu(payload)
+                if (uiState.loaded && payload != null) {
+                    pendingInAppSync.value = null
+                    vm.syncConfigFromInAppMenu(payload.first, payload.second)
                 }
             }
 
@@ -86,9 +86,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun captureInAppSyncExtra(intent: Intent?) {
         val raw = intent?.getStringExtra(ProviderContract.EXTRA_INAPP_CONFIG_JSON)
+        val token = intent?.getStringExtra(ProviderContract.EXTRA_INAPP_SYNC_TOKEN).orEmpty()
         if (!raw.isNullOrBlank()) {
-            pendingInAppSyncJson.value = raw
-            intent.removeExtra(ProviderContract.EXTRA_INAPP_CONFIG_JSON)
+            pendingInAppSync.value = raw to token
         }
+        intent?.removeExtra(ProviderContract.EXTRA_INAPP_CONFIG_JSON)
+        intent?.removeExtra(ProviderContract.EXTRA_INAPP_SYNC_TOKEN)
     }
 }

@@ -1,11 +1,13 @@
 package com.mbios.line
 
+import com.mbios.line.data.schema.ConfigSchema
 import com.mbios.line.xposed.EditedBadgeMatcher
 import com.mbios.line.xposed.HookConfigReader
 import com.mbios.line.xposed.HookHealthParser
 import com.mbios.line.xposed.HookRegistry
 import com.mbios.line.xposed.HookStatus
 import com.mbios.line.xposed.ModuleBridge
+import com.mbios.line.xposed.ReceiptPolicy
 import com.mbios.line.xposed.SignatureScanner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,7 +76,72 @@ class XposedModuleTest {
         assertEquals("A0Z", SignatureScanner.WA_JOB_BASE_RUN_METHOD)
         assertEquals("X.13u", SignatureScanner.WA_PRESENCE_MANAGER)
         assertEquals("X.Cj9", SignatureScanner.WA_CHATSTATE_SENDER)
+        assertEquals("X.12s", SignatureScanner.WA_DELIVERY_RECEIPT_HELPER)
+        assertEquals("X.1CK", SignatureScanner.WA_REVOKE_PROCESSOR)
+        assertEquals("A09", SignatureScanner.WA_VOIP_GET_CALL_INFO)
         assertEquals("com.whatsapp.ui.wds.components.bottombar.WDSBottomBar", SignatureScanner.WA_BOTTOM_BAR)
+    }
+
+    @Test
+    fun receiptPolicyHandlesStatusClassDeliveryAndRevokeRules() {
+        val base = ConfigSchema.default().normalized()
+        val hideStatusOnly = base.copy(
+            masterEnabled = true,
+            privacy = base.privacy!!.copy(
+                hideViewStatus = true,
+                hideBlueTickContacts = false,
+            ),
+        )
+        assertTrue(
+            ReceiptPolicy.shouldSuppressReadReceipt(
+                config = hideStatusOnly,
+                rawJid = "12345@s.whatsapp.net",
+                receiptClass = "status",
+                hasRepliedRecently = false,
+            ),
+        )
+        assertFalse(
+            ReceiptPolicy.shouldSuppressReadReceipt(
+                config = hideStatusOnly,
+                rawJid = "12345@s.whatsapp.net",
+                receiptClass = "read",
+                hasRepliedRecently = false,
+            ),
+        )
+
+        val hideSecond = base.copy(
+            masterEnabled = true,
+            privacy = base.privacy!!.copy(
+                hideSecondTickContacts = true,
+                hideSecondTickGroups = false,
+                hideSecondTickBroadcasts = true,
+            ),
+        )
+        assertTrue(ReceiptPolicy.shouldSuppressDeliveryReceipt(hideSecond, "12345@s.whatsapp.net"))
+        assertTrue(ReceiptPolicy.shouldSuppressDeliveryReceipt(hideSecond, "12345@lid"))
+        assertFalse(ReceiptPolicy.shouldSuppressDeliveryReceipt(hideSecond, "999@g.us"))
+        assertTrue(ReceiptPolicy.shouldSuppressDeliveryReceipt(hideSecond, "status@broadcast"))
+        assertFalse(ReceiptPolicy.shouldSuppressDeliveryReceipt(hideSecond.copy(masterEnabled = false), "12345@s.whatsapp.net"))
+
+        val antiDel = base.copy(
+            masterEnabled = true,
+            privacy = base.privacy!!.copy(
+                antiDeleteMessages = true,
+                antiDeleteStatus = false,
+            ),
+        )
+        assertTrue(ReceiptPolicy.shouldSuppressRevoke(antiDel, "12345@s.whatsapp.net", fromMe = false))
+        assertFalse(ReceiptPolicy.shouldSuppressRevoke(antiDel, "12345@s.whatsapp.net", fromMe = true))
+        assertFalse(ReceiptPolicy.shouldSuppressRevoke(antiDel, "status@broadcast", fromMe = false))
+
+        val antiDelStatus = antiDel.copy(
+            privacy = antiDel.privacy!!.copy(
+                antiDeleteMessages = false,
+                antiDeleteStatus = true,
+            ),
+        )
+        assertTrue(ReceiptPolicy.shouldSuppressRevoke(antiDelStatus, "status@broadcast", fromMe = false))
+        assertFalse(ReceiptPolicy.shouldSuppressRevoke(antiDelStatus, "12345@s.whatsapp.net", fromMe = false))
     }
 
     @Test

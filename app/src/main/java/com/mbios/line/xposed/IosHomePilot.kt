@@ -40,6 +40,7 @@ object IosHomePilot {
     private const val MAX_DUMP_NODES = 400
     private const val MAX_SEARCH_NODES = 8000
     private const val DUMP_LINES_PER_LOG = 40
+    private val RETRY_DELAYS_MS = longArrayOf(150L, 350L, 700L, 1200L)
 
     private data class TabSpec(val label: String, val keywords: List<String>, val iconKind: Int)
 
@@ -59,6 +60,8 @@ object IosHomePilot {
     private class PilotState(val dark: Boolean) {
         var bar: View? = null
         var pending: Boolean = false
+        var retryAttempt: Int = 0
+        var retryRunnable: Runnable? = null
         var stockNav: WeakReference<View>? = null
         var stockNavOriginalVisibility: Int = View.VISIBLE
         var selectedIndex: Int = 0
@@ -98,6 +101,11 @@ object IosHomePilot {
             removeStrayBar(activity)
             return
         }
+        runCatching {
+            state.retryRunnable?.let { r -> activity.window?.decorView?.removeCallbacks(r) }
+        }
+        state.retryRunnable = null
+        state.pending = false
         runCatching { (state.bar?.parent as? ViewGroup)?.removeView(state.bar) }
         runCatching { state.stockNav?.get()?.visibility = state.stockNavOriginalVisibility }
         state.bar = null
@@ -298,7 +306,9 @@ object IosHomePilot {
             if (act.isFinishing || act.isDestroyed) return@post
             runCatching { injectTabBar(act, state, ctx) }
                 .onFailure { err -> failOpen(act, ctx, err) }
-            state.pending = false
+            if (state.retryRunnable == null) {
+                state.pending = false
+            }
         }
     }
 
@@ -319,18 +329,41 @@ object IosHomePilot {
         }
 
         // Fail-open: without a located stock nav we cannot know what our bar
-        // would cover, so inject nothing and leave the stock UI untouched.
+        // would cover, so retry across lazy inflation/layout passes before showing
+        // a diagnostic and leaving the stock UI untouched.
         val lookup = findStockNav(root, density)
         val stockNav = lookup.nav ?: run {
+            if (state.retryAttempt < RETRY_DELAYS_MS.size && !activity.isFinishing && !activity.isDestroyed) {
+                val delayMs = RETRY_DELAYS_MS[state.retryAttempt]
+                state.retryAttempt++
+                state.pending = true
+                val actRef = WeakReference(activity)
+                val retry = Runnable {
+                    val act = actRef.get() ?: return@Runnable
+                    if (act.isFinishing || act.isDestroyed) return@Runnable
+                    val current = synchronized(states) { states[act] }
+                    if (current !== state) return@Runnable
+                    state.retryRunnable = null
+                    runCatching { injectTabBar(act, state, ctx) }
+                        .onFailure { err -> failOpen(act, ctx, err) }
+                    if (state.bar != null) state.pending = false
+                }
+                state.retryRunnable = retry
+                root.postDelayed(retry, delayMs)
+                return
+            }
             val labels = countTabLabels(root)
             ctx.logWarn(
                 "ios pilot state=failed reason=nav_not_found labelsFound=$labels/${TABS.size} " +
-                    "visited=${lookup.visited}; tab bar not injected",
+                    "visited=${lookup.visited} attempts=${state.retryAttempt + 1}; tab bar not injected",
             )
             showDiagnostic(activity, "WPIOS UI: nav not found ($labels, n=${lookup.visited})")
             synchronized(states) { states.remove(activity) }
+            state.pending = false
             return
         }
+        state.retryRunnable = null
+        state.pending = false
         state.stockNav = WeakReference(stockNav)
         state.stockNavOriginalVisibility = stockNav.visibility
         cacheTabTargets(state, stockNav)
@@ -467,6 +500,10 @@ object IosHomePilot {
         // tab can forward its tap; otherwise it stays visible below our bar.
         if (state.stockHidden) {
             stockNav.visibility = View.INVISIBLE
+        }
+        bar.setOnApplyWindowInsetsListener { _, insets ->
+            activityRef.get()?.let { act -> adjustBottomMargin(act, state) }
+            insets
         }
         bar.post {
             adjustBottomMargin(activity, state)
@@ -668,6 +705,20 @@ object IosHomePilot {
             val m = nav.javaClass.getMethod("getMenuView")
             m.invoke(nav) as? ViewGroup
         }.getOrNull()
+        // In WA 2.27.1.71 DEX, X.1Ok holds the ordered tab item array in field `A0J: [LX/1Ql;`.
+        if (menuView != null) {
+            val itemsField = SignatureScanner.readObjectField(
+                menuView,
+                SignatureScanner.WA_MENU_VIEW_ITEMS_FIELD,
+            )
+            if (itemsField is Array<*>) {
+                val directViews = itemsField.mapNotNull { it as? View }
+                    .filter { it.visibility != View.GONE }
+                if (directViews.size in 3..6) {
+                    return directViews
+                }
+            }
+        }
         val searchRoot = menuView ?: (nav as? ViewGroup) ?: return emptyList()
 
         val queue = ArrayDeque<ViewGroup>()
