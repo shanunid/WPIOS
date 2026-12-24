@@ -2,7 +2,7 @@ package com.mbios.line.core
 
 /**
  * Authoritative patch target (stock WhatsApp) and UI/settings reference (MBWhatsApp),
- * both confirmed via `aapt dump badging` (build-tools 35.0.0) against SRC/*.apk.
+ * both confirmed via `aapt dump badging` (build-tools 35.0.0) against APKs in SRC.
  */
 object TargetVersion {
     // Stock WhatsApp APK patched at runtime via LSPosed + Root.
