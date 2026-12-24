@@ -31,8 +31,13 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ ! -e "$SDK_DIR/platforms/android-37" ] && [ -d "$SDK_DIR/platforms/android-37.0" ]; then
-            ln -s "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -f "$SDK_DIR/platforms/android-37/android.jar" ]; then
+            rm -rf "$SDK_DIR/platforms/android-37"
+            cp -a "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+            sed -i 's/platforms;android-37\.0/platforms;android-37/g; s|<api-level>37\.0</api-level>|<api-level>37</api-level>|g' "$SDK_DIR/platforms/android-37/package.xml"
+            if [ -f "$SDK_DIR/platforms/android-37/source.properties" ]; then
+              sed -i 's/AndroidVersion\.ApiLevel=37\.0/AndroidVersion.ApiLevel=37/g' "$SDK_DIR/platforms/android-37/source.properties"
+            fi
           fi
 
       - name: Set up Gradle
@@ -49,7 +54,7 @@ jobs:
           elif [ -f app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt ]; then
             cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
           else
-            find app/build -name '*lint*txt' -exec echo '=== {} ===' \; -exec cat {} \;
+            find app/build -name '*lint*txt' -exec echo '=== {} ===' \; -exec cat {} \; || true
           fi
 
       - name: Upload lint and test reports on failure
@@ -85,8 +90,13 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ ! -e "$SDK_DIR/platforms/android-37" ] && [ -d "$SDK_DIR/platforms/android-37.0" ]; then
-            ln -s "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -f "$SDK_DIR/platforms/android-37/android.jar" ]; then
+            rm -rf "$SDK_DIR/platforms/android-37"
+            cp -a "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
+            sed -i 's/platforms;android-37\.0/platforms;android-37/g; s|<api-level>37\.0</api-level>|<api-level>37</api-level>|g' "$SDK_DIR/platforms/android-37/package.xml"
+            if [ -f "$SDK_DIR/platforms/android-37/source.properties" ]; then
+              sed -i 's/AndroidVersion\.ApiLevel=37\.0/AndroidVersion.ApiLevel=37/g' "$SDK_DIR/platforms/android-37/source.properties"
+            fi
           fi
 
       - name: Set up Gradle
