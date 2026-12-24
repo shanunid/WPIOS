@@ -2,8 +2,10 @@ package com.mbios.line.ui.about
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -25,98 +32,168 @@ import com.mbios.line.core.BuildMetadata
 import com.mbios.line.core.ProviderContract
 import com.mbios.line.core.TargetVersion
 import com.mbios.line.data.schema.ConfigSchema
+import com.mbios.line.ui.components.IosHairlineDivider
+import com.mbios.line.ui.components.IosIconBadge
+import com.mbios.line.ui.components.IosInsetSection
+import com.mbios.line.ui.components.IosStatusPill
 import com.mbios.line.ui.components.KeyValueRow
+import com.mbios.line.ui.components.WpiosBrandMark
 import com.mbios.line.ui.state.ControllerUiState
+import com.mbios.line.ui.theme.WpiosPrimitives
+import com.mbios.line.ui.theme.WpiosTokens
 
 @Composable
 fun AboutScreen(
     uiState: ControllerUiState,
     onOpenLogViewer: () -> Unit,
 ) {
+    val colors = WpiosTokens.colors
+    val tokens = WpiosTokens.components
     val context = LocalContext.current
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = tokens.screenHorizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(tokens.sectionGap),
     ) {
         item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.about_title),
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceMd))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WpiosBrandMark(size = 76.dp)
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colors.inkPrimary,
+                )
+                IosStatusPill(
+                    label = "v${BuildMetadata.versionName} · ${BuildMetadata.buildHash}",
+                    dotColor = if (uiState.xposedSelfActive) colors.success else colors.warning,
+                    containerColor = colors.card,
+                    contentColor = colors.inkSecondary,
+                )
+            }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    KeyValueRow(label = stringResource(R.string.label_app_name), value = stringResource(R.string.app_name))
-                    KeyValueRow(label = stringResource(R.string.label_app_version), value = BuildMetadata.versionName, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_creator), value = BuildMetadata.CREATOR_HANDLE)
-                    KeyValueRow(label = stringResource(R.string.label_target_package), value = TargetVersion.TARGET_PACKAGE, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_expected_version), value = TargetVersion.TARGET_VERSION, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_reference_package), value = TargetVersion.REFERENCE_PACKAGE, monospace = true)
+            IosInsetSection(header = stringResource(R.string.label_creator)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .clickable { openExternalUrl(context, BuildMetadata.CREATOR_TELEGRAM_URL) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IosIconBadge(Icons.Rounded.Person, WpiosPrimitives.Blue500)
+                    Text(
+                        text = stringResource(R.string.about_open_creator, BuildMetadata.CREATOR_HANDLE),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.inkTertiary)
+                }
+                IosHairlineDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .clickable { openExternalUrl(context, BuildMetadata.SUPPORT_GROUP_URL) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IosIconBadge(Icons.Rounded.Forum, WpiosPrimitives.Teal600)
+                    Text(
+                        text = stringResource(R.string.about_open_support),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.inkTertiary)
+                }
+                IosHairlineDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .clickable(onClick = onOpenLogViewer)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IosIconBadge(Icons.Rounded.BugReport, WpiosPrimitives.Red400)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.about_open_logs), style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
+                        Text(
+                            text = stringResource(R.string.about_error_count, uiState.errorCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkSecondary,
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.inkTertiary)
+                }
+            }
+        }
+
+        item {
+            IosInsetSection(header = stringResource(R.string.home_version_title)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    KeyValueRow(stringResource(R.string.label_app_name), stringResource(R.string.app_name))
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_app_version), BuildMetadata.versionName, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
                     KeyValueRow(
-                        label = stringResource(R.string.label_reference_version),
-                        value = "${TargetVersion.REFERENCE_VERSION} (${uiState.referenceInstalledVersion ?: stringResource(R.string.value_optional)})",
+                        stringResource(R.string.label_xposed_status),
+                        if (uiState.xposedSelfActive) "API ${uiState.xposedApiVersion}" else stringResource(R.string.state_inactive),
                         monospace = true,
                     )
-                    KeyValueRow(label = stringResource(R.string.label_channel), value = uiState.activeChannel.label, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_transition_reason), value = uiState.channelReason, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_module_package), value = ProviderContract.MODULE_PACKAGE, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_schema_version), value = ConfigSchema.CURRENT_SCHEMA_VERSION.toString(), monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_signature_state), value = uiState.signatureStatus.code, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_build_hash), value = BuildMetadata.buildHash, monospace = true)
-                    KeyValueRow(label = stringResource(R.string.label_log_status), value = stringResource(R.string.about_error_count, uiState.errorCount))
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_target_package), TargetVersion.TARGET_PACKAGE, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_expected_version), TargetVersion.TARGET_VERSION, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_reference_package), TargetVersion.REFERENCE_PACKAGE, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(
+                        stringResource(R.string.label_reference_version),
+                        "${TargetVersion.REFERENCE_VERSION} (${uiState.referenceInstalledVersion ?: stringResource(R.string.value_optional)})",
+                        monospace = true,
+                    )
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_channel), uiState.activeChannel.label, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_transition_reason), uiState.channelReason, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_module_package), ProviderContract.MODULE_PACKAGE, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_schema_version), ConfigSchema.CURRENT_SCHEMA_VERSION.toString(), monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_signature_state), uiState.signatureStatus.code, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_build_hash), BuildMetadata.buildHash, monospace = true)
+                    IosHairlineDivider(startInset = 0.dp)
+                    KeyValueRow(stringResource(R.string.label_log_status), stringResource(R.string.about_error_count, uiState.errorCount))
                 }
             }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { openExternalUrl(context, BuildMetadata.CREATOR_TELEGRAM_URL) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp),
-                    ) { Text(stringResource(R.string.about_open_creator, BuildMetadata.CREATOR_HANDLE)) }
-
-                    OutlinedButton(
-                        onClick = { openExternalUrl(context, BuildMetadata.SUPPORT_GROUP_URL) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp),
-                    ) { Text(stringResource(R.string.about_open_support)) }
-
-                    OutlinedButton(
-                        onClick = onOpenLogViewer,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp),
-                    ) { Text(stringResource(R.string.about_open_logs)) }
-                }
+            IosInsetSection(header = stringResource(R.string.label_license)) {
+                Text(
+                    text = stringResource(R.string.about_license_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkSecondary,
+                    modifier = Modifier.padding(tokens.cardPadding),
+                )
             }
-        }
-
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.label_license),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.about_license_text),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.bottomBarClearance))
         }
     }
 }

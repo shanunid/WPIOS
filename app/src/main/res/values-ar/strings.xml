@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
+    <string name="xposed_description">وحدة ومتحكم LSPosed لواجهة iOS والخصوصية والمراسلة لواتساب الرسمي (com.whatsapp)</string>
+    <string name="label_xposed_status">LSPosed / Vector</string>
+    <string name="state_inactive">غير نشط</string>
+    <string name="home_subtitle">متحكم تعديل iOS لواتساب</string>
+    <string name="home_xposed_inactive">فعّل WPIOS داخل LSPosed / Vector</string>
+    <string name="onboarding_ready_note">فعّل WPIOS في LSPosed / Vector مع نطاق com.whatsapp ثم أعد تشغيل واتساب مرة واحدة.</string>
+    <string name="preview_msg_incoming">مظهر iOS الجديد أنيق جداً.</string>
+    <string name="preview_msg_outgoing">يعمل بنظافة عبر LSPosed.</string>
+    <string name="preview_edited_label">معدّل</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_features">الميزات</string>
     <string name="nav_tools">الأدوات</string>

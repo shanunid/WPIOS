@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
+    <string name="xposed_description">Modul patch &amp; controller UI iOS, privasi, dan pesan untuk WhatsApp stock (com.whatsapp)</string>
+    <string name="label_xposed_status">LSPosed / Vector</string>
+    <string name="state_inactive">Nonaktif</string>
+    <string name="home_subtitle">Patch Controller iOS untuk WhatsApp</string>
+    <string name="home_xposed_inactive">Aktifkan WPIOS di LSPosed / Vector</string>
+    <string name="onboarding_ready_note">Aktifkan WPIOS di LSPosed / Vector dengan scope com.whatsapp, lalu paksa berhenti WhatsApp sekali.</string>
+    <string name="preview_msg_incoming">Tampilan iOS barunya rapi banget.</string>
+    <string name="preview_msg_outgoing">Jalan bersih lewat LSPosed.</string>
+    <string name="preview_edited_label">Diedit</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_features">Fitur</string>
     <string name="nav_tools">Alat</string>

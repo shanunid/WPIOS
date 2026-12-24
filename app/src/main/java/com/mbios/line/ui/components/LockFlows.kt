@@ -66,17 +66,24 @@ fun LockEnrollmentDialog(
                     }
                     1 -> {
                         Text(stringResource(R.string.lock_step_credential))
-                        OutlinedTextField(
-                            value = credential,
-                            onValueChange = { credential = it },
-                            label = { Text(stringResource(R.string.lock_credential_label)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = if (lockType == "pin") KeyboardType.NumberPassword else KeyboardType.Password,
-                            ),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        if (lockType == "pin") {
+                            IosPinPad(
+                                enteredLength = credential.length,
+                                maxLength = 4,
+                                onDigit = { d -> if (credential.length < 4) credential += d },
+                                onBackspace = { if (credential.isNotEmpty()) credential = credential.dropLast(1) },
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = credential,
+                                onValueChange = { credential = it },
+                                label = { Text(stringResource(R.string.lock_credential_label)) },
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                     2 -> {
                         Text(stringResource(R.string.lock_step_recovery))

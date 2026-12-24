@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
+    <string name="xposed_description">Módulo y controlador de interfaz iOS, privacidad y mensajería para WhatsApp oficial (com.whatsapp)</string>
+    <string name="label_xposed_status">LSPosed / Vector</string>
+    <string name="state_inactive">Inactivo</string>
+    <string name="home_subtitle">Controlador iOS para WhatsApp</string>
+    <string name="home_xposed_inactive">Activa WPIOS en LSPosed / Vector</string>
+    <string name="onboarding_ready_note">Activa WPIOS en LSPosed / Vector con alcance com.whatsapp y reinicia WhatsApp una vez.</string>
+    <string name="preview_msg_incoming">El nuevo estilo iOS se ve limpio.</string>
+    <string name="preview_msg_outgoing">Funcionando limpio vía LSPosed.</string>
+    <string name="preview_edited_label">Editado</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_features">Funciones</string>
     <string name="nav_tools">Herramientas</string>

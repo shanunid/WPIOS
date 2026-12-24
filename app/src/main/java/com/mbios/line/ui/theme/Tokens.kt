@@ -6,54 +6,64 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Layer 1 — Primitive tokens (raw immutable values, never referenced directly by screens).
+ * Layer 1 — Primitive tokens (iOS 18-inspired raw color, spacing, and shape ramp).
  */
 object WpiosPrimitives {
-    // Azure (iOS-inspired accent ramp)
-    val Blue50 = Color(0xFFEAF4FC)
-    val Blue100 = Color(0xFFD5E9FA)
-    val Blue300 = Color(0xFF8CC8F8)
-    val Blue600 = Color(0xFF0A5C99)
-    val Blue800 = Color(0xFF0F4A75)
-    val Blue950 = Color(0xFF042D4A)
+    // iOS System Blue ramp
+    val Blue50 = Color(0xFFEAF3FF)
+    val Blue100 = Color(0xFFD6E9FF)
+    val Blue400 = Color(0xFF409CFF)
+    val Blue500 = Color(0xFF0A84FF)
+    val Blue600 = Color(0xFF007AFF)
+    val Blue700 = Color(0xFF0055CC)
+    val Blue900 = Color(0xFF0B2E59)
 
-    // Teal secondary ramp
-    val Teal100 = Color(0xFFCDECEF)
-    val Teal300 = Color(0xFF7CD4DA)
-    val Teal600 = Color(0xFF0B6E73)
-    val Teal800 = Color(0xFF0A5054)
-    val Teal950 = Color(0xFF033639)
+    // iOS System Indigo / Purple
+    val Indigo500 = Color(0xFF5E5CE6)
+    val Indigo600 = Color(0xFF5856D6)
+    val Purple500 = Color(0xFFBF5AF2)
+    val Purple600 = Color(0xFFAF52DE)
 
-    // Slate neutral ramp
-    val Neutral0 = Color(0xFFFFFFFF)
-    val Neutral50 = Color(0xFFF4F6F9)
-    val Neutral100 = Color(0xFFE7EDF4)
-    val Neutral200 = Color(0xFFBCC8D6)
-    val Neutral400 = Color(0xFF7C8EA3)
-    val Neutral600 = Color(0xFF425163)
-    val Neutral700 = Color(0xFF3A495C)
-    val Neutral800 = Color(0xFF212B38)
-    val Neutral900 = Color(0xFF161D26)
-    val Neutral950 = Color(0xFF0E1319)
-    val NeutralInkLight = Color(0xFF141B23)
-    val NeutralInkDark = Color(0xFFEAF0F6)
-    val NeutralMutedDark = Color(0xFFB1C0D1)
+    // iOS System Teal / Green / Orange / Red
+    val Teal500 = Color(0xFF40C8E0)
+    val Teal600 = Color(0xFF00A3BF)
+    val Green100 = Color(0xFFD8F7E2)
+    val Green400 = Color(0xFF30D158)
+    val Green600 = Color(0xFF248A3D)
+    val Green900 = Color(0xFF0E3A1C)
 
-    // Semantic feedback ramps
-    val Green700 = Color(0xFF156E39)
-    val Green100 = Color(0xFFD9F3E2)
-    val Green300 = Color(0xFF7EE2A0)
-    val Green900 = Color(0xFF0E3E22)
+    val Orange500 = Color(0xFFFF9F0A)
+    val Orange600 = Color(0xFFD97706)
+    val Amber100 = Color(0xFFFFF0D4)
+    val Amber900 = Color(0xFF4A2E00)
 
-    val Amber700 = Color(0xFF8A5000)
-    val Amber100 = Color(0xFFFFECCC)
-    val Amber300 = Color(0xFFFFC870)
-    val Amber900 = Color(0xFF472C00)
+    val Red100 = Color(0xFFFFE5E3)
+    val Red400 = Color(0xFFFF453A)
+    val Red600 = Color(0xFFD70015)
+    val Red900 = Color(0xFF4C110E)
 
-    val Red700 = Color(0xFFB3261E)
-    val Red100 = Color(0xFFFBE4E2)
-    val Red300 = Color(0xFFFFB4AB)
-    val Red900 = Color(0xFF5C1510)
+    // iOS Grouped Neutral Surfaces
+    val LightCanvas = Color(0xFFF2F2F7)
+    val LightCard = Color(0xFFFFFFFF)
+    val LightCardMuted = Color(0xFFE5E5EA)
+    val LightHairline = Color(0xFFC6C6C8)
+    val LightInk = Color(0xFF000000)
+    val LightInkSecondary = Color(0xFF595960)
+    val LightInkTertiary = Color(0xFF8E8E93)
+
+    val DarkCanvas = Color(0xFF000000)
+    val DarkCard = Color(0xFF1C1C1E)
+    val DarkCardElevated = Color(0xFF2C2C2E)
+    val DarkHairline = Color(0xFF38383A)
+    val DarkInk = Color(0xFFFFFFFF)
+    val DarkInkSecondary = Color(0xFFAEAEB2)
+    val DarkInkTertiary = Color(0xFF8E8E93)
+
+    // Chat bubble primitives
+    val WaOutgoingLight = Color(0xFFD9FDD3)
+    val WaOutgoingDark = Color(0xFF005C4B)
+    val IosOutgoingBlue = Color(0xFF007AFF)
+    val White = Color(0xFFFFFFFF)
 
     // Spacing scale
     val SpaceXs: Dp = 4.dp
@@ -67,16 +77,16 @@ object WpiosPrimitives {
     // Radius scale
     val RadiusSm: Dp = 8.dp
     val RadiusMd: Dp = 12.dp
-    val RadiusLg: Dp = 16.dp
+    val RadiusLg: Dp = 18.dp
     val RadiusXl: Dp = 24.dp
+    val RadiusPill: Dp = 999.dp
 
-    // Border & size primitives
-    val StrokeHairline: Dp = 1.dp
+    val StrokeHairline: Dp = 0.5.dp
     val MinTouchTarget: Dp = 48.dp
 }
 
 /**
- * Layer 2 — Semantic tokens (theme-aware purpose aliases for Light & Dark modes).
+ * Layer 2 — Semantic tokens (theme-aware aliases consumed by components and screens).
  */
 @Immutable
 data class WpiosSemanticColors(
@@ -93,6 +103,7 @@ data class WpiosSemanticColors(
     val onSecondaryContainer: Color,
     val inkPrimary: Color,
     val inkSecondary: Color,
+    val inkTertiary: Color,
     val divider: Color,
     val success: Color,
     val successContainer: Color,
@@ -100,52 +111,66 @@ data class WpiosSemanticColors(
     val warningContainer: Color,
     val danger: Color,
     val dangerContainer: Color,
+    val heroStart: Color,
+    val heroEnd: Color,
+    val switchActive: Color,
+    val switchInactive: Color,
 )
 
 val WpiosLightSemanticColors = WpiosSemanticColors(
-    canvas = WpiosPrimitives.Neutral50,
-    card = WpiosPrimitives.Neutral0,
-    cardMuted = WpiosPrimitives.Neutral100,
+    canvas = WpiosPrimitives.LightCanvas,
+    card = WpiosPrimitives.LightCard,
+    cardMuted = WpiosPrimitives.LightCardMuted,
     accent = WpiosPrimitives.Blue600,
-    onAccent = WpiosPrimitives.Neutral0,
-    accentContainer = WpiosPrimitives.Blue100,
-    onAccentContainer = Color(0xFF052E4D),
-    secondary = WpiosPrimitives.Teal600,
-    onSecondary = WpiosPrimitives.Neutral0,
-    secondaryContainer = WpiosPrimitives.Teal100,
-    onSecondaryContainer = Color(0xFF043033),
-    inkPrimary = WpiosPrimitives.NeutralInkLight,
-    inkSecondary = WpiosPrimitives.Neutral600,
-    divider = WpiosPrimitives.Neutral200,
-    success = WpiosPrimitives.Green700,
+    onAccent = WpiosPrimitives.White,
+    accentContainer = WpiosPrimitives.Blue50,
+    onAccentContainer = WpiosPrimitives.Blue700,
+    secondary = WpiosPrimitives.Indigo600,
+    onSecondary = WpiosPrimitives.White,
+    secondaryContainer = Color(0xFFEEEEFF),
+    onSecondaryContainer = WpiosPrimitives.Indigo600,
+    inkPrimary = WpiosPrimitives.LightInk,
+    inkSecondary = WpiosPrimitives.LightInkSecondary,
+    inkTertiary = WpiosPrimitives.LightInkTertiary,
+    divider = WpiosPrimitives.LightHairline,
+    success = WpiosPrimitives.Green600,
     successContainer = WpiosPrimitives.Green100,
-    warning = WpiosPrimitives.Amber700,
+    warning = WpiosPrimitives.Orange600,
     warningContainer = WpiosPrimitives.Amber100,
-    danger = WpiosPrimitives.Red700,
+    danger = WpiosPrimitives.Red600,
     dangerContainer = WpiosPrimitives.Red100,
+    heroStart = WpiosPrimitives.Blue600,
+    heroEnd = WpiosPrimitives.Indigo600,
+    switchActive = WpiosPrimitives.Green400,
+    switchInactive = Color(0xFFD1D1D6),
 )
 
 val WpiosDarkSemanticColors = WpiosSemanticColors(
-    canvas = WpiosPrimitives.Neutral950,
-    card = WpiosPrimitives.Neutral900,
-    cardMuted = WpiosPrimitives.Neutral800,
-    accent = WpiosPrimitives.Blue300,
-    onAccent = WpiosPrimitives.Blue950,
-    accentContainer = WpiosPrimitives.Blue800,
-    onAccentContainer = Color(0xFFE0F1FF),
-    secondary = WpiosPrimitives.Teal300,
-    onSecondary = WpiosPrimitives.Teal950,
-    secondaryContainer = WpiosPrimitives.Teal800,
-    onSecondaryContainer = Color(0xFFD5F6F8),
-    inkPrimary = WpiosPrimitives.NeutralInkDark,
-    inkSecondary = WpiosPrimitives.NeutralMutedDark,
-    divider = WpiosPrimitives.Neutral700,
-    success = WpiosPrimitives.Green300,
+    canvas = WpiosPrimitives.DarkCanvas,
+    card = WpiosPrimitives.DarkCard,
+    cardMuted = WpiosPrimitives.DarkCardElevated,
+    accent = WpiosPrimitives.Blue500,
+    onAccent = WpiosPrimitives.White,
+    accentContainer = WpiosPrimitives.Blue900,
+    onAccentContainer = WpiosPrimitives.Blue400,
+    secondary = WpiosPrimitives.Indigo500,
+    onSecondary = WpiosPrimitives.White,
+    secondaryContainer = Color(0xFF23224A),
+    onSecondaryContainer = Color(0xFFB3B2FF),
+    inkPrimary = WpiosPrimitives.DarkInk,
+    inkSecondary = WpiosPrimitives.DarkInkSecondary,
+    inkTertiary = WpiosPrimitives.DarkInkTertiary,
+    divider = WpiosPrimitives.DarkHairline,
+    success = WpiosPrimitives.Green400,
     successContainer = WpiosPrimitives.Green900,
-    warning = WpiosPrimitives.Amber300,
+    warning = WpiosPrimitives.Orange500,
     warningContainer = WpiosPrimitives.Amber900,
-    danger = WpiosPrimitives.Red300,
+    danger = WpiosPrimitives.Red400,
     dangerContainer = WpiosPrimitives.Red900,
+    heroStart = Color(0xFF0A4B9E),
+    heroEnd = Color(0xFF39368F),
+    switchActive = WpiosPrimitives.Green400,
+    switchInactive = Color(0xFF3A3A3C),
 )
 
 /**
@@ -154,12 +179,15 @@ val WpiosDarkSemanticColors = WpiosSemanticColors(
 @Immutable
 data class WpiosComponentTokens(
     val screenHorizontalPadding: Dp = WpiosPrimitives.SpaceLg,
-    val sectionGap: Dp = WpiosPrimitives.SpaceMd,
+    val sectionGap: Dp = WpiosPrimitives.SpaceLg,
     val cardPadding: Dp = WpiosPrimitives.SpaceLg,
     val cardRadius: Dp = WpiosPrimitives.RadiusLg,
-    val badgeRadius: Dp = WpiosPrimitives.RadiusSm,
-    val badgePaddingHorizontal: Dp = WpiosPrimitives.SpaceSm,
+    val badgeRadius: Dp = WpiosPrimitives.RadiusPill,
+    val badgePaddingHorizontal: Dp = 10.dp,
     val badgePaddingVertical: Dp = WpiosPrimitives.SpaceXs,
+    val iconBadgeSize: Dp = 32.dp,
+    val iconBadgeRadius: Dp = 8.dp,
     val minTouchTarget: Dp = WpiosPrimitives.MinTouchTarget,
     val iconInlineSize: Dp = 18.dp,
+    val bottomBarClearance: Dp = 96.dp,
 )

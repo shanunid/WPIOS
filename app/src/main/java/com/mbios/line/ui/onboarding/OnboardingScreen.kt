@@ -1,6 +1,8 @@
 package com.mbios.line.ui.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,30 +12,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.PhoneIphone
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mbios.line.R
 import com.mbios.line.core.ErrorCodes
 import com.mbios.line.core.TargetVersion
+import com.mbios.line.ui.components.IosHairlineDivider
+import com.mbios.line.ui.components.IosIconBadge
+import com.mbios.line.ui.components.IosInsetSection
+import com.mbios.line.ui.components.IosStatusPill
+import com.mbios.line.ui.components.IosSwitch
 import com.mbios.line.ui.components.KeyValueRow
-import com.mbios.line.ui.components.StatusBadge
+import com.mbios.line.ui.components.WpiosBrandMark
 import com.mbios.line.ui.state.ControllerUiState
 import com.mbios.line.ui.state.ControllerViewModel
 import com.mbios.line.ui.theme.WpiosPrimitives
@@ -53,37 +67,60 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(WpiosPrimitives.SpaceXl)
+                .padding(horizontal = WpiosPrimitives.SpaceXl)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(tokens.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceLg),
         ) {
-            Text(
-                text = stringResource(R.string.onboarding_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.inkPrimary,
-            )
-            Text(
-                text = stringResource(R.string.onboarding_step_indicator, uiState.onboardingStep + 1, 4),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.accent,
-            )
+            Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceMd))
+
+            // Branded hero emblem + step dots
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceSm),
+            ) {
+                WpiosBrandMark(size = 72.dp)
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colors.inkPrimary,
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_step_indicator, uiState.onboardingStep + 1, 4),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.accent,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(4) { idx ->
+                        val active = idx == uiState.onboardingStep
+                        val done = idx < uiState.onboardingStep
+                        Box(
+                            modifier = Modifier
+                                .height(6.dp)
+                                .width(if (active) 24.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        active -> colors.accent
+                                        done -> colors.success
+                                        else -> colors.cardMuted
+                                    }
+                                ),
+                        )
+                    }
+                }
+            }
 
             when (uiState.onboardingStep) {
                 0 -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(tokens.cardRadius),
-                        colors = CardDefaults.cardColors(containerColor = colors.card),
-                    ) {
+                    IosInsetSection(header = stringResource(R.string.onboarding_req_title)) {
                         Column(
                             modifier = Modifier.padding(tokens.cardPadding),
                             verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceSm),
                         ) {
-                            Text(
-                                text = stringResource(R.string.onboarding_req_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.inkPrimary,
-                            )
                             Text(
                                 text = stringResource(
                                     R.string.onboarding_req_body,
@@ -92,62 +129,81 @@ fun OnboardingScreen(
                                     TargetVersion.REFERENCE_APP_LABEL,
                                     TargetVersion.REFERENCE_VERSION,
                                 ),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = colors.inkSecondary,
                             )
                         }
+                        IosHairlineDivider()
+                        OnboardingCheckRow(
+                            icon = Icons.Rounded.AdminPanelSettings,
+                            tint = WpiosPrimitives.Orange500,
+                            title = stringResource(R.string.onboarding_root_title),
+                            status = if (uiState.prefs.rootOptedIn) stringResource(R.string.state_enabled) else stringResource(R.string.state_required),
+                            positive = uiState.prefs.rootOptedIn,
+                        )
+                        IosHairlineDivider()
+                        OnboardingCheckRow(
+                            icon = Icons.Rounded.Extension,
+                            tint = WpiosPrimitives.Indigo500,
+                            title = stringResource(R.string.label_xposed_status),
+                            status = if (uiState.xposedSelfActive) "API ${uiState.xposedApiVersion}" else stringResource(R.string.state_inactive),
+                            positive = uiState.xposedSelfActive,
+                        )
+                        IosHairlineDivider()
+                        OnboardingCheckRow(
+                            icon = Icons.Rounded.PhoneIphone,
+                            tint = WpiosPrimitives.Blue500,
+                            title = TargetVersion.TARGET_PACKAGE,
+                            status = uiState.versionReport.installedVersion ?: stringResource(R.string.value_not_installed),
+                            positive = uiState.versionReport.canActivate,
+                        )
                     }
+
                     Button(
                         onClick = { viewModel.setOnboardingStep(1) },
+                        shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = tokens.minTouchTarget),
+                            .defaultMinSize(minHeight = 52.dp),
                     ) {
-                        Text(stringResource(R.string.action_next))
+                        Text(stringResource(R.string.action_next), style = MaterialTheme.typography.titleMedium)
                     }
                 }
 
                 1 -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(tokens.cardRadius),
-                        colors = CardDefaults.cardColors(containerColor = colors.card),
-                    ) {
+                    IosInsetSection(header = stringResource(R.string.onboarding_root_title)) {
                         Column(
                             modifier = Modifier.padding(tokens.cardPadding),
-                            verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceSm),
+                            verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceMd),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = stringResource(R.string.onboarding_root_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.inkPrimary,
-                                )
-                                StatusBadge(
+                                IosIconBadge(Icons.Rounded.Security, WpiosPrimitives.Orange500)
+                                IosStatusPill(
                                     label = stringResource(R.string.state_required),
+                                    dotColor = colors.warning,
                                     containerColor = colors.warningContainer,
                                     contentColor = colors.warning,
                                 )
                             }
                             Text(
                                 text = stringResource(R.string.onboarding_root_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.inkSecondary,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.inkPrimary,
                             )
                             if (uiState.rootCheckDenied) {
-                                Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceXs))
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
+                                Surface(
                                     shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
-                                    colors = CardDefaults.cardColors(containerColor = colors.dangerContainer),
+                                    color = colors.dangerContainer,
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(WpiosPrimitives.SpaceMd),
-                                        verticalArrangement = Arrangement.spacedBy(WpiosPrimitives.SpaceXs),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Text(
                                             text = stringResource(R.string.onboarding_root_denied_msg),
@@ -164,62 +220,55 @@ fun OnboardingScreen(
                             }
                         }
                     }
+
                     Button(
                         onClick = { viewModel.requestRootOptIn() },
                         enabled = !uiState.rootChecking,
+                        shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = tokens.minTouchTarget),
+                            .defaultMinSize(minHeight = 52.dp),
                     ) {
                         if (uiState.rootChecking) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
                                 color = colors.onAccent,
                             )
                         } else {
                             Text(
-                                stringResource(
-                                    if (uiState.rootCheckDenied) {
-                                        R.string.onboarding_root_retry
-                                    } else {
-                                        R.string.onboarding_root_grant
-                                    }
-                                )
+                                text = stringResource(
+                                    if (uiState.rootCheckDenied) R.string.onboarding_root_retry
+                                    else R.string.onboarding_root_grant
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
                             )
                         }
                     }
                 }
 
                 2 -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(tokens.cardRadius),
-                        colors = CardDefaults.cardColors(containerColor = colors.card),
-                    ) {
+                    IosInsetSection(header = stringResource(R.string.onboarding_version_title)) {
                         Column(modifier = Modifier.padding(tokens.cardPadding)) {
-                            Text(
-                                text = stringResource(R.string.onboarding_version_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.inkPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceSm))
                             KeyValueRow(
                                 label = stringResource(R.string.label_target_package),
                                 value = uiState.versionReport.packageName,
                                 monospace = true,
                             )
+                            IosHairlineDivider(startInset = 0.dp)
                             KeyValueRow(
                                 label = stringResource(R.string.label_expected_version),
                                 value = uiState.versionReport.expectedVersion,
                                 monospace = true,
                             )
+                            IosHairlineDivider(startInset = 0.dp)
                             KeyValueRow(
                                 label = stringResource(R.string.label_detected_version),
-                                value = uiState.versionReport.installedVersion
-                                    ?: stringResource(R.string.value_not_installed),
+                                value = uiState.versionReport.installedVersion ?: stringResource(R.string.value_not_installed),
                                 monospace = true,
                             )
+                            IosHairlineDivider(startInset = 0.dp)
                             KeyValueRow(
                                 label = stringResource(R.string.label_reference_package),
                                 value = "${TargetVersion.REFERENCE_PACKAGE} (${TargetVersion.REFERENCE_VERSION})",
@@ -227,23 +276,22 @@ fun OnboardingScreen(
                             )
                         }
                     }
+
                     Button(
                         onClick = { viewModel.setOnboardingStep(3) },
+                        shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = tokens.minTouchTarget),
+                            .defaultMinSize(minHeight = 52.dp),
                     ) {
-                        Text(stringResource(R.string.action_next))
+                        Text(stringResource(R.string.action_next), style = MaterialTheme.typography.titleMedium)
                     }
                 }
 
                 else -> {
                     val masterCd = stringResource(R.string.feat_master_title)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(tokens.cardRadius),
-                        colors = CardDefaults.cardColors(containerColor = colors.accentContainer),
-                    ) {
+                    IosInsetSection(header = stringResource(R.string.cat_module)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -251,38 +299,91 @@ fun OnboardingScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.feat_master_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.onAccentContainer,
-                                )
-                                Text(
-                                    text = stringResource(R.string.feat_master_desc),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.onAccentContainer,
-                                )
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IosIconBadge(Icons.Rounded.CheckCircle, WpiosPrimitives.Green400)
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.feat_master_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.inkPrimary,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.feat_master_desc),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.inkSecondary,
+                                    )
+                                }
                             }
-                            Switch(
+                            IosSwitch(
                                 checked = uiState.draftConfig.masterEnabled == true,
                                 onCheckedChange = { viewModel.toggleFeature("module.master_switch", it) },
-                                modifier = Modifier.semantics { contentDescription = masterCd },
+                                contentDescriptionLabel = masterCd,
                             )
                         }
                     }
+
+                    Text(
+                        text = stringResource(R.string.onboarding_ready_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.inkTertiary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
                     Button(
                         onClick = {
                             viewModel.completeOnboarding()
                             onDone()
                         },
+                        shape = RoundedCornerShape(WpiosPrimitives.RadiusMd),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = tokens.minTouchTarget),
+                            .defaultMinSize(minHeight = 52.dp),
                     ) {
-                        Text(stringResource(R.string.onboarding_finish))
+                        Text(stringResource(R.string.onboarding_finish), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(WpiosPrimitives.SpaceXl))
         }
+    }
+}
+
+@Composable
+private fun OnboardingCheckRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: androidx.compose.ui.graphics.Color,
+    title: String,
+    status: String,
+    positive: Boolean,
+) {
+    val colors = WpiosTokens.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+        ) {
+            IosIconBadge(icon, tint)
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
+        }
+        IosStatusPill(
+            label = status,
+            dotColor = if (positive) colors.success else colors.warning,
+            containerColor = if (positive) colors.successContainer else colors.warningContainer,
+            contentColor = if (positive) colors.success else colors.warning,
+        )
     }
 }

@@ -84,12 +84,18 @@ class ConfigProvider : ContentProvider() {
 
     private fun broadcastConfigUpdated(schemaVersion: Int, correlationId: String) {
         val ctx = context ?: return
-        val intent = Intent(ProviderContract.ACTION_CONFIG_UPDATED).apply {
-            `package` = ProviderContract.MODULE_PACKAGE
-            putExtra(ProviderContract.EXTRA_SCHEMA_VERSION, schemaVersion)
-            putExtra(ProviderContract.EXTRA_CORRELATION_ID, correlationId)
+        // Notify both unified target process (com.whatsapp) and standalone companion package if installed.
+        listOf(
+            com.mbios.line.core.TargetVersion.TARGET_PACKAGE,
+            ProviderContract.MODULE_PACKAGE,
+        ).forEach { targetPkg ->
+            val intent = Intent(ProviderContract.ACTION_CONFIG_UPDATED).apply {
+                `package` = targetPkg
+                putExtra(ProviderContract.EXTRA_SCHEMA_VERSION, schemaVersion)
+                putExtra(ProviderContract.EXTRA_CORRELATION_ID, correlationId)
+            }
+            ctx.sendBroadcast(intent, ProviderContract.PERMISSION_READ_CONFIG)
         }
-        ctx.sendBroadcast(intent, ProviderContract.PERMISSION_READ_CONFIG)
         AppLog.d(
             tag = LogTag.CHANNEL,
             message = "broadcast ACTION_CONFIG_UPDATED dispatched schemaVersion=$schemaVersion",

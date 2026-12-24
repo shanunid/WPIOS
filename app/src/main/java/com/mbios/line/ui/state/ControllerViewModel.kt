@@ -66,6 +66,8 @@ data class ControllerUiState(
     val moduleReportedState: String = "unknown",
     val hotReloadSupported: Boolean = true,
     val lsposedManagerInstalled: Boolean = false,
+    val xposedSelfActive: Boolean = false,
+    val xposedApiVersion: Int = 0,
     val installedModuleVersion: String? = null,
     val logEntries: List<LogEntry> = emptyList(),
     val warnErrorCount: Int = 0,
@@ -163,6 +165,8 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
             val lsposedInstalled = app.versionChecker.isLsposedManagerInstalled()
             val modVer = app.versionChecker.installedModuleVersion()
             val refVer = app.versionChecker.installedReferenceVersion()
+            val xpActive = com.mbios.line.xposed.ModuleBridge.isXposedActive()
+            val xpVer = com.mbios.line.xposed.ModuleBridge.xposedBridgeVersion()
             _uiState.update {
                 it.copy(
                     loaded = true,
@@ -171,6 +175,8 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     pendingChanges = ConfigDiff.compute(applied, draft),
                     versionReport = version,
                     lsposedManagerInstalled = lsposedInstalled,
+                    xposedSelfActive = xpActive,
+                    xposedApiVersion = xpVer,
                     installedModuleVersion = modVer,
                     referenceInstalledVersion = refVer,
                     localBackups = backups,
@@ -222,6 +228,8 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                 it.copy(
                     versionReport = report,
                     lsposedManagerInstalled = app.versionChecker.isLsposedManagerInstalled(),
+                    xposedSelfActive = com.mbios.line.xposed.ModuleBridge.isXposedActive(),
+                    xposedApiVersion = com.mbios.line.xposed.ModuleBridge.xposedBridgeVersion(),
                     installedModuleVersion = app.versionChecker.installedModuleVersion(),
                     referenceInstalledVersion = app.versionChecker.installedReferenceVersion(),
                     localBackups = app.backupManager.listLocalBackups(),

@@ -24,3 +24,8 @@
 # Keep libsu shell entry points
 -keep class com.topjohnwu.superuser.** { *; }
 -dontwarn com.topjohnwu.superuser.**
+
+# Keep LSPosed / Vector / Xposed entry points and self-hook bridge
+-keep class com.mbios.line.xposed.** { *; }
+-keep class de.robv.android.xposed.** { *; }
+-dontwarn de.robv.android.xposed.**

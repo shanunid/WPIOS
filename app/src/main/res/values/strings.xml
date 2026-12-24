@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">WPIOS</string>
+    <string name="xposed_description">Clean-room iOS UI, privacy, and messaging patch module + controller for stock WhatsApp (com.whatsapp)</string>
+    <string name="label_xposed_status">LSPosed / Vector</string>
+    <string name="state_inactive">Inactive</string>
+    <string name="home_subtitle">iOS Patch Controller for WhatsApp</string>
+    <string name="home_xposed_inactive">Enable WPIOS inside LSPosed / Vector</string>
+    <string name="onboarding_ready_note">Enable WPIOS in LSPosed / Vector with scope com.whatsapp, then force-stop WhatsApp once.</string>
+    <string name="preview_msg_incoming">Hey, new iOS theme looks crisp.</string>
+    <string name="preview_msg_outgoing">Running clean via LSPosed.</string>
+    <string name="preview_edited_label">Edited</string>
     <string name="nav_home">Home</string>
     <string name="nav_features">Features</string>
     <string name="nav_tools">Tools</string>

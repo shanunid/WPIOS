@@ -2,6 +2,14 @@
 
 All notable changes to the MBWhatsApp LSPosed Controller (`com.mbios.line`) are documented here.
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **LSPosed & Vector module detection**: added `xposedmodule`, `xposeddescription`, `xposedminversion=82`, `xposedscope` (`com.whatsapp`), `xposedsharedprefs=true`, `assets/xposed_init`, `de.robv.android.xposed:api:82` (`compileOnly`), and R8 keep rules for `com.mbios.line.xposed.**`.
+- **Clean-room Xposed hook engine** (`com.mbios.line.xposed.*`): `WpiosXposedEntry`, `ModuleBridge` (live self-hook status), `HookRegistry`, `HookConfigReader`, `XposedConfigMirror`, `SignatureScanner`, `InterfaceHooks` (pure framework APIs, zero AndroidX classloader risk inside WhatsApp), `PrivacyHooks` (in-app Aeroplane mode + honest obfuscated symbol probe), `MessagingHooks`.
+- **iOS 18 UI Overhaul**: `WpiosBrandMark` Canvas emblem, `IosInsetSection`, `IosIconBadge`, spring `IosSwitch`, `IosStatusPill`, floating pill bottom bar, interactive `IosLiveChatPreview` (live dark/light, bubble style, font, edited badge, blue tick, blur preview), `IosPinPad` for lock flows, 2-column category squircle grid, rebuilt Onboarding, Home, Features, Tools, and About screens.
+- Added `XposedModuleTest.kt` covering `HookRegistry`, `HookConfigReader`, `SignatureScanner`, and `ModuleBridge`.
+
 ## [1.1.0] - 2026-12-24
 
 ### Changed

@@ -12,6 +12,7 @@ biometric = "1.1.0"
 coroutines = "1.9.0"
 serializationJson = "1.7.3"
 libsu = "5.2.2"
+xposedApi = "82"
 junit = "4.13.2"
 
 [libraries]
@@ -38,6 +39,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 
 libsu-core = { group = "com.github.topjohnwu.libsu", name = "core", version.ref = "libsu" }
+xposed-api = { group = "de.robv.android.xposed", name = "api", version.ref = "xposedApi" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 

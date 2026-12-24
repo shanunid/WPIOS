@@ -1,8 +1,12 @@
 # Architecture — WPIOS Patch Controller (`com.mbios.line`)
 
-## 1. Product Model (Stock WhatsApp Target + MBWhatsApp Reference)
+## 1. Unified Module + Patch Controller Model
 
-**WPIOS** is an offline Android patch controller APK (`com.mbios.line`). It does **not** patch an already-modded APK — instead, it controls a separate companion **LSPosed patch module** (`com.mbios.line.module`) that patches **stock official WhatsApp (`com.whatsapp`)** at runtime using the **iOS UI, assets, and settings blueprint from MBWhatsApp (`com.whatsamb`)** via **Root + LSPosed**.
+**WPIOS** (`com.mbios.line`) is a **unified offline LSPosed + Vector module AND Jetpack Compose patch controller** in a single APK. It registers directly in **classic LSPosed, JingMatrix LSPosed, and Vector** via Xposed API 82 metadata (`xposedmodule=true`, `xposedminversion=82`, `xposedscope=@array/xposed_scope`, `xposedsharedprefs=true`, `assets/xposed_init -> com.mbios.line.xposed.WpiosXposedEntry`) — deliberately avoiding `targetApiVersion=100` in `META-INF/xposed/module.prop` because Vector's `InstalledModule.kt` / `FileSystem.loadModule` explicitly rejects `100` without a modern entry while loading API 82 legacy modules cleanly across all three managers.
+
+- **Self-hook (`ModuleBridge`)**: when enabled in LSPosed/Vector, `WpiosXposedEntry` hooks `ModuleBridge.isXposedActive()` and `xposedBridgeVersion()` so WPIOS displays live activation status without root guesswork.
+- **Runtime hooks (`com.whatsapp` `2.27.1.71`)**: `InterfaceHooks` (iOS chrome/bars, typography, edited-message span styling, Android 12+ `RenderEffect` status blur, quick iOS button in `HomeActivity`), `PrivacyHooks` (in-app Aeroplane mode via `ConnectivityManager`/`NetworkCapabilities`, plus honest symbol-probe reporting for obfuscated WhatsApp methods), and `MessagingHooks` (capability/config reporting).
+- **Standalone companion contract**: `ProviderContract.MODULE_PACKAGE` (`com.mbios.line.module`) remains supported for split-APK deployments alongside unified mode (`ConfigProvider` broadcasts to both `com.whatsapp` and `com.mbios.line.module`).
 
 | Role | Package | Version | Source APK (`SRC/`) |
 |---|---|---|---|

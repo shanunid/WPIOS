@@ -132,6 +132,8 @@ class ControllerRepository(
 
         configStore.writeApplied(draft)
         val encoded = ConfigSchema.encode(draft.normalized())
+        // Also mirror to New XSharedPreferences when LSPosed/Vector enables xposedsharedprefs.
+        com.mbios.line.xposed.XposedConfigMirror.write(context, encoded)
         writePendingMarker(PendingApplyMarker(correlationId, startMs, resumedOnce = false))
 
         val sendOutcome = channelClient.sendConfig(encoded, correlationId, prefs.rootOptedIn)

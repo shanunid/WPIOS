@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WPIOS</string>
+    <string name="xposed_description">मूल WhatsApp (com.whatsapp) के लिए iOS UI, गोपनीयता और मैसेजिंग LSPosed मॉड्यूल व कंट्रोलर</string>
+    <string name="label_xposed_status">LSPosed / Vector</string>
+    <string name="state_inactive">निष्क्रिय</string>
+    <string name="home_subtitle">WhatsApp के लिए iOS पैच कंट्रोलर</string>
+    <string name="home_xposed_inactive">LSPosed / Vector में WPIOS चालू करें</string>
+    <string name="onboarding_ready_note">LSPosed / Vector में com.whatsapp स्कोप के साथ WPIOS चालू करें, फिर WhatsApp रीस्टार्ट करें।</string>
+    <string name="preview_msg_incoming">नया iOS लुक बहुत साफ़ लग रहा है।</string>
+    <string name="preview_msg_outgoing">LSPosed के माध्यम से साफ़ चल रहा है।</string>
+    <string name="preview_edited_label">संपादित</string>
     <string name="nav_home">होम</string>
     <string name="nav_features">फ़ीचर्स</string>
     <string name="nav_tools">टूल्स</string>
