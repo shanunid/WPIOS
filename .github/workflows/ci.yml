@@ -36,6 +36,27 @@ jobs:
       - name: Run lint and unit tests
         run: ./gradlew :app:lintDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Print full lint report on failure
+        if: failure()
+        run: |
+          if [ -f app/build/reports/lint-results-debug.txt ]; then
+            cat app/build/reports/lint-results-debug.txt
+          elif [ -f app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt ]; then
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          else
+            find app/build -name '*lint*txt' -exec echo '=== {} ===' \; -exec cat {} \;
+          fi
+
+      - name: Upload lint and test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-failure-reports
+          path: |
+            app/build/reports/lint-results-debug.*
+            app/build/reports/tests/**
+          if-no-files-found: ignore
+
   build-debug:
     name: Build Debug APK
     runs-on: ubuntu-latest

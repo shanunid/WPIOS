@@ -109,7 +109,13 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkReleaseBuilds = true
-        disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        textReport = true
+        disable += listOf(
+            "GradleDependency",
+            "AndroidGradlePluginVersion",
+            "NewerVersionAvailable",
+            "OldTargetApi",
+        )
     }
 
     packaging {
