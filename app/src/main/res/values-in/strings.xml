@@ -329,6 +329,9 @@
     <string name="feat_hot_reload_title">Utamakan hot reload</string>
     <string name="feat_hot_reload_desc">Minta muat ulang langsung bila didukung modul.</string>
     <string name="feat_hot_reload_tip">Menampilkan banner restart bila hotReload false.</string>
+    <string name="feat_auto_force_stop_title">Force-stop WhatsApp otomatis saat apply</string>
+    <string name="feat_auto_force_stop_desc">Mulai ulang WhatsApp otomatis setelah perubahan diterapkan agar hook dimuat ulang.</string>
+    <string name="feat_auto_force_stop_tip">Memakai root; hanya setelah apply berhasil dengan perubahan nyata.</string>
     <string name="feat_reduce_motion_title">Kurangi animasi</string>
     <string name="feat_reduce_motion_desc">Minimalkan animasi di dalam controller ini.</string>
     <string name="feat_reduce_motion_tip">Juga menghormati skala durasi animasi sistem.</string>

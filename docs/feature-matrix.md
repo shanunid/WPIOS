@@ -1,6 +1,6 @@
 # Feature Matrix
 
-Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`54` total features across 5 categories).
+Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`55` total features across 5 categories).
 
 | FeatureCatalog ID | Category | Default | Sub-options | Target Restart | Capability Flag |
 |---|---|---|---|---|---|
@@ -58,3 +58,4 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`54` total fe
 | `module.auto_apply_on_boot` | Module | `true` | Gated by `RootBridge` LSPosed check | No | `cap_core` |
 | `module.prefer_hot_reload` | Module | `true` | Respects module `hotReload` capability | No | `cap_hot_reload` |
 | `module.reduce_motion` | Module | `false` | Combined with `ANIMATOR_DURATION_SCALE` | No | `cap_ui_local` |
+| `module.auto_force_stop` | Module | `true` | Root force-stop WhatsApp after successful apply with changes | No | `cap_core` |

@@ -841,6 +841,19 @@ object FeatureCatalog {
             isEnabled = { it.normalized().plumbing!!.reduceMotion!! },
             setEnabled = { cfg, v -> cfg.copy(plumbing = cfg.normalized().plumbing!!.copy(reduceMotion = v)) },
         ),
+        FeatureDefinition(
+            id = "module.auto_force_stop",
+            category = FeatureCategory.MODULE,
+            subgroupRes = R.string.sub_module_plumbing,
+            titleRes = R.string.feat_auto_force_stop_title,
+            descriptionRes = R.string.feat_auto_force_stop_desc,
+            tooltipRes = R.string.feat_auto_force_stop_tip,
+            defaultEnabled = true,
+            requiresRestart = false,
+            capabilityFlag = "cap_core",
+            isEnabled = { it.normalized().plumbing!!.autoForceStopOnApply!! },
+            setEnabled = { cfg, v -> cfg.copy(plumbing = cfg.normalized().plumbing!!.copy(autoForceStopOnApply = v)) },
+        ),
     )
 
     fun byCategory(category: FeatureCategory): List<FeatureDefinition> =

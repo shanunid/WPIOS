@@ -348,10 +348,12 @@ data class PlumbingConfig(
     val autoApplyOnBoot: Boolean? = true,
     val preferHotReload: Boolean? = true,
     val reduceMotion: Boolean? = false,
+    val autoForceStopOnApply: Boolean? = true,
 ) {
     fun normalized(): PlumbingConfig = copy(
         autoApplyOnBoot = autoApplyOnBoot ?: true,
         preferHotReload = preferHotReload ?: true,
         reduceMotion = reduceMotion ?: false,
+        autoForceStopOnApply = autoForceStopOnApply ?: true,
     )
 }

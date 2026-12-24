@@ -329,6 +329,9 @@
     <string name="feat_hot_reload_title">Prefer hot reload</string>
     <string name="feat_hot_reload_desc">Request live reload when the module reports support.</string>
     <string name="feat_hot_reload_tip">Shows restart banner when hotReload is false.</string>
+    <string name="feat_auto_force_stop_title">Auto force-stop WhatsApp on apply</string>
+    <string name="feat_auto_force_stop_desc">Restart WhatsApp automatically after applying changes so hooks reload.</string>
+    <string name="feat_auto_force_stop_tip">Uses root; only after a successful apply with actual changes.</string>
     <string name="feat_reduce_motion_title">Reduce motion</string>
     <string name="feat_reduce_motion_desc">Minimize animations inside this controller.</string>
     <string name="feat_reduce_motion_tip">Also respects global animator duration scale.</string>

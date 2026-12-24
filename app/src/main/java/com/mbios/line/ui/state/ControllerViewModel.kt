@@ -381,6 +381,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
 
     fun applyPendingConfig() {
         val draft = _uiState.value.draftConfig
+        val hadPendingChanges = _uiState.value.pendingChanges.isNotEmpty()
         viewModelScope.launch {
             val result = app.repository.applyConfig(draft)
             val refreshedApplied = withContext(Dispatchers.IO) { app.configStore.readApplied() }
@@ -390,10 +391,37 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     pendingChanges = ConfigDiff.compute(refreshedApplied, it.draftConfig),
                 )
             }
+            val appliedOk = result is ApplyState.Applied || result is ApplyState.AppliedRemoteSaved
+            // Auto force-stop: a running WhatsApp process keeps the old module
+            // code/config until it restarts (device report 2026-12-24: pilot
+            // installed but Home unchanged). Restart it ourselves when root is
+            // opted in and the apply actually changed something.
+            val autoForceStop = appliedOk && hadPendingChanges &&
+                draft.normalized().plumbing?.autoForceStopOnApply == true
+            var restarted = false
+            if (autoForceStop) {
+                restarted = withContext(Dispatchers.IO) {
+                    val optedIn = app.prefsStore.snapshot().rootOptedIn
+                    optedIn && app.rootBridge.forceStopTarget(optedIn)
+                }
+                if (restarted) {
+                    _uiState.update { it.copy(forceStopCompletedHint = true) }
+                }
+            }
             when (result) {
                 is ApplyState.Failed -> _events.emit(UiEvent.ApplyFailedSnackbar(result.errorCode))
-                is ApplyState.Applied -> _events.emit(UiEvent.SimpleMessage("Applied live (${result.durationMs} ms)"))
-                is ApplyState.AppliedRemoteSaved -> _events.emit(UiEvent.SimpleMessage("Synced (${result.durationMs} ms)"))
+                is ApplyState.Applied -> _events.emit(
+                    UiEvent.SimpleMessage(
+                        if (restarted) "Applied + WhatsApp restarted"
+                        else "Applied live (${result.durationMs} ms)",
+                    ),
+                )
+                is ApplyState.AppliedRemoteSaved -> _events.emit(
+                    UiEvent.SimpleMessage(
+                        if (restarted) "Applied + WhatsApp restarted"
+                        else "Synced (${result.durationMs} ms)",
+                    ),
+                )
                 else -> Unit
             }
         }

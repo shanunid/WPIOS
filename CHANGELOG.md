@@ -4,6 +4,11 @@ All notable changes to WPIOS (`com.mbios.line`) are documented here.
 
 ## [Unreleased]
 
+### Fixed — Apply now restarts WhatsApp; pilot failures are visible (2.0.1)
+- Version bumped to `2.0.1` (versionCode 3) so the installed build is verifiable in About.
+- Auto force-stop on apply (`module.auto_force_stop`, default on): after a successful apply with actual pending changes and root opted in, WhatsApp is force-stopped automatically so the running process cannot keep serving old module code/config (device report: pilot installed, Home unchanged, no restart). Empty applies never restart WhatsApp; without root opt-in behaviour is unchanged.
+- iOS pilot diagnostics: when the stock bottom nav/targets cannot be located, a non-clickable red pill ("WPIOS UI: nav not found (n/4)") is shown above the nav and the reason is logged with label counts, instead of failing silently. Pilot state transitions (active/parked/failed+reason) are logged; the pill is removed on success, disable, destroy, and hot reload.
+
 ### Added — iOS Home Pilot (partial)
 - `IosHomePilot`: when master switch + `interface.ios_theme` are enabled, injects a clean-room iOS-style bottom tab bar (Chats / Updates / Communities / Calls, code-drawn icons, translucent material, iOS blue selected state, dark-mode aware) into WhatsApp `HomeActivity`. The stock bottom navigation is located structurally (geometry + contentDescription/text, no resource IDs), hidden `INVISIBLE` only while the pilot bar is shown, and tab taps are forwarded to the stock items via `performClick`.
 - One-shot-per-process view-hierarchy dump log (`viewdump`) for `HomeActivity` and `Conversation` to ground the next UI phase in real structure instead of guessed IDs.

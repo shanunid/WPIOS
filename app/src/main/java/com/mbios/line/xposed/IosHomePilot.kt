@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object IosHomePilot {
     private const val TAB_BAR_TAG = "wpios_ios_tab_bar"
+    private const val DIAG_TAG = "wpios_ios_diag_pill"
     private const val MAX_DUMP_DEPTH = 12
     private const val MAX_DUMP_NODES = 400
     private const val MAX_SEARCH_NODES = 800
@@ -88,6 +89,7 @@ object IosHomePilot {
 
     /** Removes injected views for one activity and restores the stock navigation. */
     fun cleanup(activity: Activity) {
+        removeDiagnostic(activity)
         val state = synchronized(states) { states.remove(activity) } ?: run {
             removeStrayBar(activity)
             return
@@ -107,9 +109,14 @@ object IosHomePilot {
 
     private fun failOpen(activity: Activity, ctx: HookInstallContext, err: Throwable) {
         runCatching { cleanup(activity) }
-        if (failureLogged.compareAndSet(false, true)) {
-            ctx.logWarn("ios pilot disabled after failure: ${err.javaClass.simpleName}", err)
+        ctx.logWarn(
+            "ios pilot state=failed reason=exception:${err.javaClass.simpleName}",
+            err,
+        )
+        if (activity.javaClass.name == SignatureScanner.WA_HOME_ACTIVITY) {
+            showDiagnostic(activity, "WPIOS UI: error ${err.javaClass.simpleName}")
         }
+        failureLogged.set(true)
     }
 
     /**
@@ -134,6 +141,72 @@ object IosHomePilot {
             }
         }
     }
+
+    /**
+     * Visible fail-open diagnostic: silent no-injection looks identical to
+     * "module not loaded" on device, so say why on screen. Same overlay rules
+     * as the tab bar (decorView, own height only, above the stock nav, never
+     * covering it) and non-clickable so it cannot swallow menu touches.
+     */
+    @SuppressLint("SetTextI18n")
+    private fun showDiagnostic(activity: Activity, text: String) {
+        runCatching {
+            val root = overlayRoot(activity) ?: return
+            val density = activity.resources.displayMetrics.density
+            val existing = root.findViewWithTag<TextView>(DIAG_TAG)
+            if (existing != null) {
+                existing.text = text
+                existing.bringToFront()
+                return
+            }
+            val pill = TextView(activity).apply {
+                tag = DIAG_TAG
+                this.text = text
+                textSize = 11f
+                gravity = Gravity.CENTER
+                isClickable = false
+                isFocusable = false
+                setTextColor(Color.WHITE)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setPadding(
+                    (14 * density).toInt(), (7 * density).toInt(),
+                    (14 * density).toInt(), (7 * density).toInt(),
+                )
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 999f
+                    setColor(Color.parseColor("#CCFF3B30"))
+                    setStroke(
+                        (1 * density).toInt().coerceAtLeast(1),
+                        Color.argb(90, 255, 255, 255),
+                    )
+                }
+                elevation = 12f * density
+            }
+            val lp = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                // Above stock nav (~56dp) + system inset clearance.
+                bottomMargin = (120 * density).toInt()
+            }
+            root.addView(pill, lp)
+            pill.bringToFront()
+        }
+    }
+
+    private fun removeDiagnostic(activity: Activity) {
+        runCatching {
+            overlayRoot(activity)?.let { root ->
+                root.findViewWithTag<View>(DIAG_TAG)?.let { root.removeView(it) }
+            }
+        }
+    }
+
+    /** How many of the four tab labels exist anywhere in the hierarchy. */
+    private fun countTabLabels(root: View): Int =
+        TABS.count { findTabTarget(root, it) != null }
 
     // ------------------------------------------------------------------ dump
 
@@ -243,7 +316,12 @@ object IosHomePilot {
         // Fail-open: without a located stock nav we cannot know what our bar
         // would cover, so inject nothing and leave the stock UI untouched.
         val stockNav = findStockNav(root, density) ?: run {
-            ctx.logWarn("ios pilot: stock bottom nav not found; tab bar not injected")
+            val labels = countTabLabels(root)
+            ctx.logWarn(
+                "ios pilot state=failed reason=nav_not_found labelsFound=$labels/4; " +
+                    "tab bar not injected",
+            )
+            showDiagnostic(activity, "WPIOS UI: nav not found ($labels/4)")
             synchronized(states) { states.remove(activity) }
             return
         }
@@ -379,9 +457,11 @@ object IosHomePilot {
             stockNav.visibility = View.INVISIBLE
         }
         bar.post { adjustBottomMargin(activity, state) }
+        removeDiagnostic(activity)
         ctx.registry.incrementIntercept("interface.ios_theme")
         ctx.logInfo(
-            "ios pilot tab bar injected dark=$dark targets=${state.tabTargets.size} " +
+            "ios pilot state=${if (state.stockHidden) "active" else "parked"} " +
+                "dark=$dark targets=${state.tabTargets.size}/4 " +
                 "stockHidden=${state.stockHidden}",
         )
     }

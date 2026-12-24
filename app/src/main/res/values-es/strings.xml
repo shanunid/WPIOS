@@ -329,6 +329,9 @@
     <string name="feat_hot_reload_title">Preferir recarga en caliente</string>
     <string name="feat_hot_reload_desc">Solicita recarga en vivo si el módulo la admite.</string>
     <string name="feat_hot_reload_tip">Muestra aviso si hotReload es false.</string>
+    <string name="feat_auto_force_stop_title">Forzar cierre de WhatsApp al aplicar</string>
+    <string name="feat_auto_force_stop_desc">Reinicia WhatsApp automáticamente tras aplicar cambios para recargar los hooks.</string>
+    <string name="feat_auto_force_stop_tip">Usa root; solo tras aplicar con cambios reales.</string>
     <string name="feat_reduce_motion_title">Reducir animaciones</string>
     <string name="feat_reduce_motion_desc">Minimiza las animaciones del controlador.</string>
     <string name="feat_reduce_motion_tip">Respeta la escala global del sistema.</string>
