@@ -183,6 +183,7 @@ fun ToolsScreen(
                                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
                                 } else {
                                     Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.padding(start = 4.dp))
                                     Text(stringResource(R.string.action_hot_reload))
                                 }
                             }

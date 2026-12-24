@@ -413,7 +413,7 @@ fun DiffComparisonRow(change: ConfigChange) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = change.key.substringAfter('.'),
+            text = change.path.substringAfter('.'),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = colors.inkPrimary,
             maxLines = 1,
