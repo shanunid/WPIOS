@@ -45,7 +45,6 @@
     <string name="action_import_backup">Import backup</string>
     <string name="action_open_lsposed">Open LSPosed</string>
 
-    <string name="onboarding_title">Initial Setup</string>
     <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
     <string name="onboarding_req_title">Requirements</string>
     <string name="onboarding_req_body">WPIOS controls an LSPosed module that patches stock WhatsApp %1$s (%2$s) using %3$s (%4$s) UI and settings. Root and LSPosed are required.</string>
@@ -57,8 +56,6 @@
     <string name="onboarding_version_title">Target &amp; Reference Check</string>
     <string name="onboarding_finish">Open dashboard</string>
 
-    <string name="home_title">Dashboard</string>
-    <string name="home_activation_title">Module Activation Status</string>
     <string name="home_version_title">Target Build</string>
     <string name="home_pending_title">Pending changes (%1$d)</string>
     <string name="home_pending_empty">No pending changes.</string>
@@ -82,7 +79,6 @@
 
     <string name="state_enabled">Enabled</string>
     <string name="state_disabled">Disabled</string>
-    <string name="state_unknown">Unknown</string>
     <string name="state_applied">Applied</string>
     <string name="state_pending_apply">Pending apply</string>
     <string name="state_pending_restart">Pending restart</string>
@@ -101,7 +97,6 @@
     <string name="label_reference_version">Reference version</string>
     <string name="label_channel">Active channel</string>
     <string name="label_transition_reason">Last transition</string>
-    <string name="label_module_state">Module state</string>
     <string name="label_module_package">Module package</string>
     <string name="label_schema_version">Schema version</string>
     <string name="label_signature_state">Module signature</string>
@@ -190,7 +185,6 @@
     <string name="logs_show_trace">Show trace</string>
     <string name="logs_hide_trace">Hide trace</string>
 
-    <string name="about_title">About</string>
     <string name="about_error_count" tools:ignore="PluralsCandidate">%1$d errors</string>
     <string name="about_open_creator">Creator %1$s (Telegram)</string>
     <string name="about_open_support">Support group</string>

@@ -45,7 +45,6 @@
     <string name="action_import_backup">बैकअप आयात</string>
     <string name="action_open_lsposed">LSPosed खोलें</string>
 
-    <string name="onboarding_title">प्रारंभिक सेटअप</string>
     <string name="onboarding_step_indicator">चरण %1$d / %2$d</string>
     <string name="onboarding_req_title">आवश्यकताएं</string>
     <string name="onboarding_req_body">WPIOS उस LSPosed मॉड्यूल को नियंत्रित करता है जो मूल WhatsApp %1$s (%2$s) को %3$s (%4$s) UI और सेटिंग्स से पैच करता है। रूट और LSPosed अनिवार्य हैं।</string>
@@ -57,8 +56,6 @@
     <string name="onboarding_version_title">टारगेट और संदर्भ जांच</string>
     <string name="onboarding_finish">डैशबोर्ड खोलें</string>
 
-    <string name="home_title">डैशबोर्ड</string>
-    <string name="home_activation_title">मॉड्यूल सक्रियण स्थिति</string>
     <string name="home_version_title">टारगेट बिल्ड</string>
     <string name="home_pending_title">लंबित बदलाव (%1$d)</string>
     <string name="home_pending_empty">कोई लंबित बदलाव नहीं।</string>
@@ -82,7 +79,6 @@
 
     <string name="state_enabled">सक्रिय</string>
     <string name="state_disabled">निष्क्रिय</string>
-    <string name="state_unknown">अज्ञात</string>
     <string name="state_applied">लागू</string>
     <string name="state_pending_apply">लागू शेष</string>
     <string name="state_pending_restart">रीस्टार्ट शेष</string>
@@ -101,7 +97,6 @@
     <string name="label_reference_version">संदर्भ वर्ज़न</string>
     <string name="label_channel">सक्रिय चैनल</string>
     <string name="label_transition_reason">अंतिम बदलाव</string>
-    <string name="label_module_state">मॉड्यूल स्थिति</string>
     <string name="label_module_package">मॉड्यूल पैकेज</string>
     <string name="label_schema_version">स्कीमा वर्ज़न</string>
     <string name="label_signature_state">मॉड्यूल सिग्नेचर</string>
@@ -190,7 +185,6 @@
     <string name="logs_show_trace">ट्रेस दिखाएं</string>
     <string name="logs_hide_trace">ट्रेस छिपाएं</string>
 
-    <string name="about_title">परिचय</string>
     <string name="about_error_count">%1$d त्रुटियां</string>
     <string name="about_open_creator">निर्माता %1$s (Telegram)</string>
     <string name="about_open_support">सहायता समूह</string>

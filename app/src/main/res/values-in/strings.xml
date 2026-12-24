@@ -45,7 +45,6 @@
     <string name="action_import_backup">Impor cadangan</string>
     <string name="action_open_lsposed">Buka LSPosed</string>
 
-    <string name="onboarding_title">Pengaturan Awal</string>
     <string name="onboarding_step_indicator">Langkah %1$d dari %2$d</string>
     <string name="onboarding_req_title">Persyaratan</string>
     <string name="onboarding_req_body">WPIOS mengontrol modul LSPosed untuk mempatch WhatsApp biasa %1$s (%2$s) dengan UI dan pengaturan %3$s (%4$s). Root dan LSPosed wajib aktif.</string>
@@ -57,8 +56,6 @@
     <string name="onboarding_version_title">Pemeriksaan Target &amp; Referensi</string>
     <string name="onboarding_finish">Buka beranda</string>
 
-    <string name="home_title">Beranda</string>
-    <string name="home_activation_title">Status Aktivasi Modul</string>
     <string name="home_version_title">Versi Target</string>
     <string name="home_pending_title">Perubahan tertunda (%1$d)</string>
     <string name="home_pending_empty">Tidak ada perubahan tertunda.</string>
@@ -82,7 +79,6 @@
 
     <string name="state_enabled">Aktif</string>
     <string name="state_disabled">Nonaktif</string>
-    <string name="state_unknown">Tidak diketahui</string>
     <string name="state_applied">Diterapkan</string>
     <string name="state_pending_apply">Menunggu apply</string>
     <string name="state_pending_restart">Perlu restart</string>
@@ -101,7 +97,6 @@
     <string name="label_reference_version">Versi referensi</string>
     <string name="label_channel">Saluran aktif</string>
     <string name="label_transition_reason">Transisi terakhir</string>
-    <string name="label_module_state">Status modul</string>
     <string name="label_module_package">Paket modul</string>
     <string name="label_schema_version">Versi skema</string>
     <string name="label_signature_state">Tanda tangan modul</string>
@@ -190,7 +185,6 @@
     <string name="logs_show_trace">Tampilkan jejak</string>
     <string name="logs_hide_trace">Sembunyikan jejak</string>
 
-    <string name="about_title">Tentang</string>
     <string name="about_error_count">%1$d error</string>
     <string name="about_open_creator">Pembuat %1$s (Telegram)</string>
     <string name="about_open_support">Grup dukungan</string>

@@ -45,7 +45,6 @@
     <string name="action_import_backup">Importar copia</string>
     <string name="action_open_lsposed">Abrir LSPosed</string>
 
-    <string name="onboarding_title">Configuración Inicial</string>
     <string name="onboarding_step_indicator">Paso %1$d de %2$d</string>
     <string name="onboarding_req_title">Requisitos</string>
     <string name="onboarding_req_body">WPIOS controla un módulo LSPosed que parchea WhatsApp oficial %1$s (%2$s) con la interfaz y ajustes de %3$s (%4$s). Se requieren root y LSPosed.</string>
@@ -57,8 +56,6 @@
     <string name="onboarding_version_title">Verificación de Destino y Referencia</string>
     <string name="onboarding_finish">Abrir panel</string>
 
-    <string name="home_title">Panel</string>
-    <string name="home_activation_title">Estado de Activación</string>
     <string name="home_version_title">Compilación Destino</string>
     <string name="home_pending_title">Cambios pendientes (%1$d)</string>
     <string name="home_pending_empty">Sin cambios pendientes.</string>
@@ -82,7 +79,6 @@
 
     <string name="state_enabled">Activado</string>
     <string name="state_disabled">Desactivado</string>
-    <string name="state_unknown">Desconocido</string>
     <string name="state_applied">Aplicado</string>
     <string name="state_pending_apply">Pendiente</string>
     <string name="state_pending_restart">Requiere reinicio</string>
@@ -101,7 +97,6 @@
     <string name="label_reference_version">Versión referencia</string>
     <string name="label_channel">Canal activo</string>
     <string name="label_transition_reason">Última transición</string>
-    <string name="label_module_state">Estado del módulo</string>
     <string name="label_module_package">Paquete del módulo</string>
     <string name="label_schema_version">Versión de esquema</string>
     <string name="label_signature_state">Firma del módulo</string>
@@ -190,7 +185,6 @@
     <string name="logs_show_trace">Ver traza</string>
     <string name="logs_hide_trace">Ocultar traza</string>
 
-    <string name="about_title">Acerca de</string>
     <string name="about_error_count">%1$d errores</string>
     <string name="about_open_creator">Creador %1$s (Telegram)</string>
     <string name="about_open_support">Grupo de soporte</string>
