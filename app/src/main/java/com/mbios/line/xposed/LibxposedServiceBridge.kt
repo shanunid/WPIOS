@@ -170,7 +170,7 @@ object LibxposedServiceBridge {
             if (prefs.getString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, null) != token) {
                 prefs.edit()
                     .putString(ProviderContract.REMOTE_KEY_SYNC_TOKEN, token)
-                    .commit()
+                    .apply()
             }
         }
     }
