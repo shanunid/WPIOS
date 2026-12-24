@@ -4,7 +4,7 @@ Every row corresponds 1-to-1 with an entry in `FeatureCatalog.kt` (`54` total fe
 
 | FeatureCatalog ID | Category | Default | Sub-options | Target Restart | Capability Flag |
 |---|---|---|---|---|---|
-| `interface.ios_theme` | Interface | `true` | Preset preview selector (`ios_18_clean`, `ios_17_classic`, `ios_compact`) | Yes | `cap_ios_theme` |
+| `interface.ios_theme` | Interface | `true` | Preset preview selector (`ios_18_clean`, `ios_17_classic`, `ios_compact`); **pilot/partial**: system-bar chrome + injected iOS bottom tab bar on Home (stock-nav tap forwarding) + one-shot view-hierarchy dump log; header/bubbles/layout not yet injected | Yes | `cap_ios_theme` |
 | `interface.status_view_blur` | Interface | `false` | Intensity slider (`0..100`) + Disable button | No | `cap_status_blur` |
 | `interface.conversation_preview` | Interface | `false` | None | No | `cap_conv_preview` |
 | `interface.edited_message_styling` | Interface | `false` | Style variant (`subtle`, `pill`, `italic_badge`) | No | `cap_edited_style` |

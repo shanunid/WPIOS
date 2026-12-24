@@ -87,6 +87,9 @@ class WpiosXposedEntry : XposedModule() {
             }
         }
         reloadReceiver = null
+        // Remove views injected by this generation and restore stock views,
+        // so the next generation does not stack a second tab bar.
+        runCatching { IosHomePilot.cleanupAll() }
         // Pass only pure JDK String summary across classloader generations.
         param.setSavedInstanceState("rev=$currentRevision")
         repliedTracker.clear()

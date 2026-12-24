@@ -1,0 +1,665 @@
+package com.mbios.line.xposed
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.mbios.line.data.schema.ConfigSchema
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * iOS home pilot: view-hierarchy dump + injected bottom tab bar on HomeActivity.
+ *
+ * Clean-room: every view here is built in code; nothing is copied from MBWhatsApp.
+ * WhatsApp resource entry names are stripped, so the stock bottom navigation is
+ * located structurally (geometry + contentDescription/text), never by resource ID.
+ *
+ * Fail-open contract: any failure removes partial injection, restores stock views,
+ * logs once per process, and leaves the stock UI untouched.
+ */
+object IosHomePilot {
+    private const val TAB_BAR_TAG = "wpios_ios_tab_bar"
+    private const val MAX_DUMP_DEPTH = 12
+    private const val MAX_DUMP_NODES = 400
+    private const val MAX_SEARCH_NODES = 800
+    private const val DUMP_LINES_PER_LOG = 40
+
+    private data class TabSpec(val label: String, val keywords: List<String>, val iconKind: Int)
+
+    // Keywords cover English + Indonesian WhatsApp locales (contentDescription/text).
+    private val TABS = listOf(
+        TabSpec("Chats", listOf("chats", "chat", "obrolan"), TabIconView.KIND_CHAT),
+        TabSpec("Updates", listOf("updates", "pembaruan", "status"), TabIconView.KIND_UPDATES),
+        TabSpec("Communities", listOf("communities", "komunitas"), TabIconView.KIND_COMMUNITIES),
+        TabSpec("Calls", listOf("calls", "panggilan", "telepon"), TabIconView.KIND_CALLS),
+    )
+
+    private class PilotState(val dark: Boolean) {
+        var bar: View? = null
+        var pending: Boolean = false
+        var stockNav: WeakReference<View>? = null
+        var stockNavOriginalVisibility: Int = View.VISIBLE
+        var selectedIndex: Int = 0
+        var barBottomOffset: Int = 0
+        var stockHidden: Boolean = false
+        var switchVerified: Boolean = false
+        val tabViews = mutableListOf<Pair<TabIconView, TextView>>()
+        val tabTargets = HashMap<Int, WeakReference<View>>()
+    }
+
+    private val states = WeakHashMap<Activity, PilotState>()
+    private val dumpedClasses = mutableSetOf<String>()
+    private val failureLogged = AtomicBoolean(false)
+
+    fun onActivityResumed(activity: Activity, cfg: ConfigSchema, ctx: HookInstallContext) {
+        val className = activity.javaClass.name
+        val isHome = className == SignatureScanner.WA_HOME_ACTIVITY
+        val isConversation = className == SignatureScanner.WA_CONVERSATION
+        if (!isHome && !isConversation) return
+        val enabled = cfg.masterEnabled == true && cfg.interfaceConfig?.iosThemeEnabled == true
+        if (!enabled) {
+            if (isHome) cleanup(activity)
+            return
+        }
+        dumpHierarchyOnce(activity, ctx)
+        if (isHome) {
+            runCatching { ensureTabBar(activity, cfg, ctx) }
+                .onFailure { err -> failOpen(activity, ctx, err) }
+        }
+    }
+
+    /** Removes injected views for one activity and restores the stock navigation. */
+    fun cleanup(activity: Activity) {
+        val state = synchronized(states) { states.remove(activity) } ?: run {
+            removeStrayBar(activity)
+            return
+        }
+        runCatching { (state.bar?.parent as? ViewGroup)?.removeView(state.bar) }
+        runCatching { state.stockNav?.get()?.visibility = state.stockNavOriginalVisibility }
+        state.bar = null
+        state.tabViews.clear()
+        state.tabTargets.clear()
+    }
+
+    /** Hot-reload / teardown path: clean every tracked activity. */
+    fun cleanupAll() {
+        val activities = synchronized(states) { states.keys.toList() }
+        activities.forEach { cleanup(it) }
+    }
+
+    private fun failOpen(activity: Activity, ctx: HookInstallContext, err: Throwable) {
+        runCatching { cleanup(activity) }
+        if (failureLogged.compareAndSet(false, true)) {
+            ctx.logWarn("ios pilot disabled after failure: ${err.javaClass.simpleName}", err)
+        }
+    }
+
+    /**
+     * Overlays go into window.decorView, a real FrameLayout, never into
+     * android.R.id.content: WhatsApp's content root is not guaranteed to be a
+     * FrameLayout, and converted LayoutParams lose gravity, dropping the bar
+     * into WhatsApp's layout flow where it can cover/push the bottom
+     * navigation and swallow its touches (unpressable Home menu report).
+     */
+    private fun overlayRoot(activity: Activity): FrameLayout? =
+        activity.window?.decorView as? FrameLayout
+
+    private fun removeStrayBar(activity: Activity) {
+        runCatching {
+            // Same parent the bar is added to (decorView), plus the legacy
+            // content root for bars left by an older generation.
+            overlayRoot(activity)?.let { root ->
+                root.findViewWithTag<View>(TAB_BAR_TAG)?.let { root.removeView(it) }
+            }
+            activity.findViewById<ViewGroup>(android.R.id.content)?.let { root ->
+                root.findViewWithTag<View>(TAB_BAR_TAG)?.let { root.removeView(it) }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ dump
+
+    private fun dumpHierarchyOnce(activity: Activity, ctx: HookInstallContext) {
+        val className = activity.javaClass.name
+        val first = synchronized(dumpedClasses) { dumpedClasses.add(className) }
+        if (!first) return
+        val decor = activity.window?.decorView ?: return
+        // Post so the hierarchy is laid out and bounds are meaningful.
+        decor.post {
+            runCatching {
+                val lines = mutableListOf<String>()
+                var nodes = 0
+                fun walk(view: View, depth: Int) {
+                    if (depth > MAX_DUMP_DEPTH || nodes >= MAX_DUMP_NODES) return
+                    nodes++
+                    lines.add(describe(view, depth))
+                    if (view is ViewGroup) {
+                        for (i in 0 until view.childCount) walk(view.getChildAt(i), depth + 1)
+                    }
+                }
+                walk(decor, 0)
+                ctx.logInfo("viewdump begin class=$className nodes=$nodes")
+                lines.chunked(DUMP_LINES_PER_LOG).forEach { chunk ->
+                    ctx.logInfo("viewdump\n" + chunk.joinToString("\n"))
+                }
+                ctx.logInfo("viewdump end class=$className")
+            }.onFailure { err ->
+                if (failureLogged.compareAndSet(false, true)) {
+                    ctx.logWarn("viewdump failed: ${err.javaClass.simpleName}", err)
+                }
+            }
+        }
+    }
+
+    private fun describe(view: View, depth: Int): String {
+        val indent = "  ".repeat(depth)
+        val idName = if (view.id != View.NO_ID) {
+            runCatching { view.resources.getResourceEntryName(view.id) }.getOrNull() ?: view.id.toString()
+        } else {
+            "-"
+        }
+        val loc = IntArray(2)
+        runCatching { view.getLocationOnScreen(loc) }
+        val desc = view.contentDescription?.toString()?.replace('\n', ' ')?.take(48).orEmpty()
+        val text = (view as? TextView)?.text?.toString()?.replace('\n', ' ')?.take(40).orEmpty()
+        val vis = when (view.visibility) {
+            View.VISIBLE -> "V"
+            View.INVISIBLE -> "I"
+            else -> "G"
+        }
+        return "$indent${view.javaClass.name} id=$idName vis=$vis click=${view.isClickable} " +
+            "bounds=[${loc[0]},${loc[1]} ${view.width}x${view.height}] desc=\"$desc\" text=\"$text\""
+    }
+
+    // -------------------------------------------------------------- tab bar
+
+    private fun isDark(activity: Activity, cfg: ConfigSchema): Boolean {
+        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        return night || cfg.interfaceConfig?.darkThemeEnabled == true
+    }
+
+    private fun ensureTabBar(activity: Activity, cfg: ConfigSchema, ctx: HookInstallContext) {
+        val dark = isDark(activity, cfg)
+        val existing = synchronized(states) { states[activity] }
+        if (existing != null && existing.dark == dark &&
+            (existing.pending || existing.bar?.isAttachedToWindow == true)
+        ) {
+            return
+        }
+        if (existing != null) cleanup(activity)
+
+        val state = PilotState(dark)
+        state.pending = true
+        synchronized(states) { states[activity] = state }
+        val decor = activity.window?.decorView ?: run {
+            synchronized(states) { states.remove(activity) }
+            return
+        }
+        val activityRef = WeakReference(activity)
+        decor.post {
+            val act = activityRef.get() ?: return@post
+            if (act.isFinishing || act.isDestroyed) return@post
+            runCatching { injectTabBar(act, state, ctx) }
+                .onFailure { err -> failOpen(act, ctx, err) }
+            state.pending = false
+        }
+    }
+
+    @SuppressLint("SetTextI18n")
+    private fun injectTabBar(activity: Activity, state: PilotState, ctx: HookInstallContext) {
+        val root = overlayRoot(activity)
+            ?: throw IllegalStateException("decorView is not a FrameLayout")
+        val density = activity.resources.displayMetrics.density
+
+        // A tagged bar without tracked state means a previous hot-reload generation
+        // left it behind; remove it and un-hide the stock nav before re-detecting.
+        val stray = root.findViewWithTag<View>(TAB_BAR_TAG)
+        if (stray != null) {
+            root.removeView(stray)
+            findStockNav(root, density)?.let { nav ->
+                if (nav.visibility == View.INVISIBLE) nav.visibility = View.VISIBLE
+            }
+        }
+
+        // Fail-open: without a located stock nav we cannot know what our bar
+        // would cover, so inject nothing and leave the stock UI untouched.
+        val stockNav = findStockNav(root, density) ?: run {
+            ctx.logWarn("ios pilot: stock bottom nav not found; tab bar not injected")
+            synchronized(states) { states.remove(activity) }
+            return
+        }
+        state.stockNav = WeakReference(stockNav)
+        state.stockNavOriginalVisibility = stockNav.visibility
+        cacheTabTargets(state, stockNav)
+        state.selectedIndex = detectSelectedIndex(state)
+        // Hide the stock nav only if every tab has a clickable stock target to
+        // forward to. Otherwise keep it visible and park our bar above it, so
+        // the Home menu stays pressable no matter what.
+        val canSwitchAll = TABS.indices.all { index ->
+            state.tabTargets[index]?.get()?.let { clickableSelfOrAncestor(it) } != null
+        }
+        state.stockHidden = canSwitchAll
+        state.barBottomOffset = if (canSwitchAll) 0 else stockNav.height
+
+        val dark = state.dark
+        val selectedColor = Color.parseColor(if (dark) "#0A84FF" else "#007AFF")
+        val unselectedColor = Color.parseColor(if (dark) "#98989F" else "#8E8E93")
+
+        val bar = LinearLayout(activity).apply {
+            tag = TAB_BAR_TAG
+            orientation = LinearLayout.VERTICAL
+            elevation = 12f * density
+        }
+        // Background layer: translucent material. RenderEffect blurs only this
+        // content-free layer, so icons/labels stay sharp; true backdrop blur is
+        // not available for an in-window overlay without capturing the decor.
+        val background = View(activity).apply {
+            setBackgroundColor(Color.parseColor(if (dark) "#D91C1C1E" else "#D9F2F2F7"))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRenderEffect(
+                    RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP),
+                )
+            }
+        }
+        val hairline = View(activity).apply {
+            setBackgroundColor(Color.argb(if (dark) 70 else 45, 142, 142, 147))
+        }
+        val tabsRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val activityRef = WeakReference(activity)
+        TABS.forEachIndexed { index, spec ->
+            val icon = TabIconView(activity, spec.iconKind).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val label = TextView(activity).apply {
+                text = spec.label
+                textSize = 10f
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val tab = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                contentDescription = spec.label
+                setPadding(0, (6 * density).toInt(), 0, (4 * density).toInt())
+                setOnClickListener {
+                    val act = activityRef.get() ?: return@setOnClickListener
+                    onTabClicked(act, index, ctx)
+                }
+            }
+            tab.addView(
+                icon,
+                LinearLayout.LayoutParams((26 * density).toInt(), (24 * density).toInt()),
+            )
+            tab.addView(
+                label,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            tabsRow.addView(
+                tab,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f),
+            )
+            state.tabViews.add(icon to label)
+        }
+        applySelectionColors(state, selectedColor, unselectedColor)
+
+        val frame = FrameLayout(activity)
+        frame.addView(
+            background,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(
+            hairline,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (0.6f * density).toInt().coerceAtLeast(1)),
+        )
+        column.addView(
+            tabsRow,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * density).toInt()),
+        )
+        frame.addView(
+            column,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        bar.addView(
+            frame,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        // The bar occupies only its own height at the decor bottom; it is never
+        // a full-screen layer, so touches outside it reach WhatsApp untouched.
+        val lp = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { gravity = Gravity.BOTTOM }
+        root.addView(bar, lp)
+        bar.bringToFront()
+        state.bar = bar
+
+        // Hide (INVISIBLE, layout-preserving) the stock nav only when every
+        // tab can forward its tap; otherwise it stays visible below our bar.
+        if (state.stockHidden) {
+            stockNav.visibility = View.INVISIBLE
+        }
+        bar.post { adjustBottomMargin(activity, state) }
+        ctx.registry.incrementIntercept("interface.ios_theme")
+        ctx.logInfo(
+            "ios pilot tab bar injected dark=$dark targets=${state.tabTargets.size} " +
+                "stockHidden=${state.stockHidden}",
+        )
+    }
+
+    private fun applySelectionColors(state: PilotState, selected: Int, unselected: Int) {
+        state.tabViews.forEachIndexed { index, (icon, label) ->
+            val color = if (index == state.selectedIndex) selected else unselected
+            icon.setIconColor(color)
+            label.setTextColor(color)
+        }
+    }
+
+    private fun onTabClicked(activity: Activity, index: Int, ctx: HookInstallContext) {
+        val state = synchronized(states) { states[activity] } ?: return
+        runCatching {
+            var target = state.tabTargets[index]?.get()
+            if (target == null || !target.isAttachedToWindow) {
+                val root = overlayRoot(activity)
+                val nav = state.stockNav?.get()
+                if (nav != null) cacheTabTargets(state, nav)
+                if (state.tabTargets[index]?.get() == null && root != null) {
+                    // Stock nav may have been rebuilt; search the whole hierarchy once.
+                    findTabTarget(root, TABS[index])?.let {
+                        state.tabTargets[index] = WeakReference(it)
+                    }
+                }
+                target = state.tabTargets[index]?.get()
+            }
+            val clickable = target?.let { clickableSelfOrAncestor(it) }
+            val dispatched = clickable?.performClick() == true
+            if (dispatched) {
+                state.selectedIndex = index
+                val dark = state.dark
+                applySelectionColors(
+                    state,
+                    Color.parseColor(if (dark) "#0A84FF" else "#007AFF"),
+                    Color.parseColor(if (dark) "#98989F" else "#8E8E93"),
+                )
+                ctx.registry.incrementIntercept("interface.ios_theme")
+                verifySwitchOrRestoreStock(activity, state, index, target, clickable, ctx)
+            } else if (failureLogged.compareAndSet(false, true)) {
+                ctx.logWarn("ios pilot tab target not found index=$index; tap ignored")
+            }
+        }.onFailure { err -> failOpen(activity, ctx, err) }
+    }
+
+    /**
+     * First forwarded tap is verified: if the stock item does not become
+     * selected shortly after performClick, switching is not actually working,
+     * so the stock nav is restored and our bar parks above it (fail-open:
+     * the Home menu must always remain pressable).
+     */
+    private fun verifySwitchOrRestoreStock(
+        activity: Activity,
+        state: PilotState,
+        index: Int,
+        target: View?,
+        clickable: View?,
+        ctx: HookInstallContext,
+    ) {
+        if (state.switchVerified || !state.stockHidden) return
+        val bar = state.bar ?: return
+        bar.postDelayed({
+            runCatching {
+                if (state.switchVerified) return@runCatching
+                val desc = target?.contentDescription?.toString()?.lowercase().orEmpty()
+                val selected = target?.isSelected == true || target?.isActivated == true ||
+                    clickable?.isSelected == true || clickable?.isActivated == true ||
+                    "selected" in desc || "dipilih" in desc
+                if (selected) {
+                    state.switchVerified = true
+                    ctx.logInfo("ios pilot tab switching verified index=$index")
+                } else {
+                    val nav = state.stockNav?.get()
+                    if (nav != null) {
+                        nav.visibility = state.stockNavOriginalVisibility
+                        state.barBottomOffset = nav.height
+                        state.stockHidden = false
+                        adjustBottomMargin(activity, state)
+                    }
+                    ctx.logWarn(
+                        "ios pilot tab switch unverified index=$index; stock nav restored",
+                    )
+                }
+            }
+        }, 400L)
+    }
+
+    private fun adjustBottomMargin(activity: Activity, state: PilotState) {
+        runCatching {
+            val bar = state.bar ?: return
+            val decor = activity.window?.decorView ?: return
+            val insets = decor.rootWindowInsets ?: return
+            val navBottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                @Suppress("DEPRECATION")
+                insets.systemWindowInsetBottom
+            }
+            // Bar lives in decorView (full window), so it must clear the system
+            // navigation inset itself, plus the stock nav height when that nav
+            // is kept visible below it.
+            val margin = navBottom + state.barBottomOffset
+            val lp = bar.layoutParams as? FrameLayout.LayoutParams ?: return
+            if (lp.bottomMargin != margin) {
+                lp.bottomMargin = margin
+                bar.layoutParams = lp
+            }
+        }
+    }
+
+    // ------------------------------------------------------- stock nav hunt
+
+    private fun findStockNav(root: ViewGroup, density: Float): View? {
+        val rootLoc = IntArray(2)
+        root.getLocationOnScreen(rootLoc)
+        val rootBottom = rootLoc[1] + root.height
+        var best: View? = null
+        var bestScore = 0
+        var visited = 0
+
+        fun walk(view: View) {
+            if (visited >= MAX_SEARCH_NODES) return
+            visited++
+            if (view is ViewGroup && view !== root && view.tag != TAB_BAR_TAG &&
+                view.visibility != View.GONE && view.width > root.width * 0.7f &&
+                view.height in (40 * density).toInt()..(120 * density).toInt()
+            ) {
+                val loc = IntArray(2)
+                view.getLocationOnScreen(loc)
+                val bottomGap = rootBottom - (loc[1] + view.height)
+                if (bottomGap in 0..(140 * density).toInt()) {
+                    val score = TABS.count { findTabTarget(view, it) != null }
+                    if (score >= 3 && score > bestScore) {
+                        best = view
+                        bestScore = score
+                    }
+                }
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+        }
+        walk(root)
+        return best
+    }
+
+    private fun cacheTabTargets(state: PilotState, nav: View) {
+        TABS.forEachIndexed { index, spec ->
+            findTabTarget(nav, spec)?.let { state.tabTargets[index] = WeakReference(it) }
+        }
+    }
+
+    private fun detectSelectedIndex(state: PilotState): Int {
+        for ((index, ref) in state.tabTargets) {
+            val view = ref.get() ?: continue
+            val desc = view.contentDescription?.toString()?.lowercase().orEmpty()
+            if (view.isSelected || view.isActivated ||
+                "selected" in desc || "dipilih" in desc
+            ) {
+                return index
+            }
+        }
+        return 0
+    }
+
+    private fun findTabTarget(scope: View, spec: TabSpec): View? {
+        var exact: View? = null
+        var partial: View? = null
+        var visited = 0
+        fun matches(view: View): Int {
+            val desc = view.contentDescription?.toString()?.trim()?.lowercase().orEmpty()
+            val text = (view as? TextView)?.text?.toString()?.trim()?.lowercase().orEmpty()
+            for (keyword in spec.keywords) {
+                if (desc == keyword || text == keyword) return 2
+            }
+            for (keyword in spec.keywords) {
+                if (desc.startsWith("$keyword ") || desc.startsWith("$keyword,") ||
+                    text.startsWith("$keyword ")
+                ) {
+                    return 1
+                }
+            }
+            return 0
+        }
+        fun walk(view: View) {
+            if (visited >= MAX_SEARCH_NODES) return
+            visited++
+            if (view.tag != TAB_BAR_TAG) {
+                when (matches(view)) {
+                    2 -> if (exact == null) exact = view
+                    1 -> if (partial == null) partial = view
+                }
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+        }
+        walk(scope)
+        return exact ?: partial
+    }
+
+    private fun clickableSelfOrAncestor(view: View): View? {
+        var current: View? = view
+        var hops = 0
+        while (current != null && hops <= 3) {
+            if (current.isClickable) return current
+            current = current.parent as? View
+            hops++
+        }
+        return null
+    }
+
+    // ------------------------------------------------------------- icon view
+
+    /** Simple stroke icons drawn in code; no copied assets. */
+    @SuppressLint("ViewConstructor")
+    class TabIconView(context: Context, private val kind: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+        private val rect = RectF()
+        private val path = Path()
+
+        fun setIconColor(color: Int) {
+            paint.color = color
+            fillPaint.color = color
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            paint.strokeWidth = (w * 0.075f).coerceAtLeast(1.5f)
+            when (kind) {
+                KIND_CHAT -> {
+                    rect.set(w * 0.14f, h * 0.16f, w * 0.86f, h * 0.68f)
+                    canvas.drawRoundRect(rect, w * 0.16f, w * 0.16f, paint)
+                    path.reset()
+                    path.moveTo(w * 0.30f, h * 0.68f)
+                    path.lineTo(w * 0.28f, h * 0.86f)
+                    path.lineTo(w * 0.48f, h * 0.68f)
+                    canvas.drawPath(path, paint)
+                }
+                KIND_UPDATES -> {
+                    canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.34f, paint)
+                    canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.11f, fillPaint)
+                }
+                KIND_COMMUNITIES -> {
+                    canvas.drawCircle(w * 0.38f, h * 0.36f, w * 0.15f, paint)
+                    canvas.drawCircle(w * 0.66f, h * 0.40f, w * 0.12f, paint)
+                    rect.set(w * 0.14f, h * 0.52f, w * 0.62f, h * 0.92f)
+                    canvas.drawArc(rect, 180f, 180f, false, paint)
+                    rect.set(w * 0.46f, h * 0.58f, w * 0.88f, h * 0.94f)
+                    canvas.drawArc(rect, 180f, 180f, false, paint)
+                }
+                else -> {
+                    // Phone handset: thick arc with end caps.
+                    rect.set(w * 0.16f, h * 0.10f, w * 0.84f, h * 0.78f)
+                    canvas.drawArc(rect, 115f, 150f, false, paint)
+                    canvas.drawCircle(w * 0.24f, h * 0.30f, w * 0.10f, fillPaint)
+                    canvas.drawCircle(w * 0.76f, h * 0.30f, w * 0.10f, fillPaint)
+                }
+            }
+        }
+
+        companion object {
+            const val KIND_CHAT = 0
+            const val KIND_UPDATES = 1
+            const val KIND_COMMUNITIES = 2
+            const val KIND_CALLS = 3
+        }
+    }
+}

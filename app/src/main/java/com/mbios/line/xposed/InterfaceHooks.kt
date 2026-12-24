@@ -71,7 +71,12 @@ object InterfaceHooks {
                     val cfg = ctx.config().normalized()
                     if (cfg.masterEnabled == true) {
                         applyIosChrome(activity, cfg)
-                        if (activity.javaClass.name == SignatureScanner.WA_HOME_ACTIVITY) {
+                        if (activity.javaClass.name == SignatureScanner.WA_HOME_ACTIVITY &&
+                            cfg.interfaceConfig?.iosThemeEnabled != true
+                        ) {
+                            // While the iOS pilot tab bar is active the pill is
+                            // removed entirely: it must never cover the FAB or
+                            // the bottom navigation (unpressable-menu report).
                             ensureQuickSettingsPill(activity, cfg)
                         } else {
                             removeQuickSettingsPill(activity)
@@ -79,15 +84,40 @@ object InterfaceHooks {
                     } else {
                         removeQuickSettingsPill(activity)
                     }
+                    // iOS pilot handles its own gating (master + interface.ios_theme)
+                    // and cleanup when disabled; no-op for other activities.
+                    IosHomePilot.onActivityResumed(activity, cfg, ctx)
                     res
                 },
             )
             if (handle != null) hookedCount++
+            if (name == SignatureScanner.WA_HOME_ACTIVITY ||
+                name == SignatureScanner.WA_CONVERSATION
+            ) {
+                val onDestroy = SignatureScanner.findDeclaredMethodOrNull(clazz, "onDestroy")
+                    ?: runCatching { clazz.getMethod("onDestroy") }.getOrNull()
+                if (onDestroy != null) {
+                    ctx.hookExecutable(
+                        hookId = "interface.ios_pilot.destroy.$name",
+                        executable = onDestroy,
+                        hooker = XposedInterface.Hooker { chain ->
+                            (chain.thisObject as? Activity)?.let { IosHomePilot.cleanup(it) }
+                            chain.proceed()
+                        },
+                    )
+                }
+            }
         }
         if (hookedCount > 0) {
             ctx.registry.record("interface.chrome", HookStatus.ACTIVE, "activities=$hookedCount")
+            ctx.registry.record(
+                "interface.ios_theme",
+                HookStatus.ACTIVE,
+                "pilot_tab_bar+viewdump",
+            )
         } else {
             ctx.registry.record("interface.chrome", HookStatus.UNSUPPORTED, "activities_missing")
+            ctx.registry.record("interface.ios_theme", HookStatus.UNSUPPORTED, "activities_missing")
         }
     }
 
@@ -329,11 +359,21 @@ object InterfaceHooks {
         window.navigationBarColor = bg
     }
 
+    /**
+     * Overlays go into window.decorView, a real FrameLayout, never into
+     * android.R.id.content: WhatsApp's content root is not guaranteed to be a
+     * FrameLayout, and converted LayoutParams lose gravity, dropping the
+     * overlay into WhatsApp's layout flow where it can cover/push the bottom
+     * navigation and swallow its touches (unpressable Home menu report).
+     */
+    private fun overlayRoot(activity: Activity): FrameLayout? =
+        activity.window?.decorView as? FrameLayout
+
     @SuppressLint("SetTextI18n")
     private fun applyStatusBlurOverlay(activity: Activity, cfg: ConfigSchema, ctx: HookInstallContext) {
         val iface = cfg.interfaceConfig ?: return
         val decor = activity.window?.decorView ?: return
-        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val root = overlayRoot(activity) ?: return
         val intensity = (iface.statusViewBlurIntensity ?: 40).coerceIn(0, 100)
         val initialBlurOn = iface.statusViewBlurEnabled == true && intensity > 0
 
@@ -393,11 +433,12 @@ object InterfaceHooks {
             marginEnd = (16 * density).toInt()
         }
         root.addView(pill, lp)
+        pill.bringToFront()
     }
 
     @SuppressLint("SetTextI18n")
     private fun ensureQuickSettingsPill(activity: Activity, cfg: ConfigSchema) {
-        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val root = overlayRoot(activity) ?: return
         if (root.findViewWithTag<View>(SHORTCUT_TAG) != null) return
         val ref = WeakReference(activity)
         val density = activity.resources.displayMetrics.density
@@ -434,13 +475,22 @@ object InterfaceHooks {
         ).apply {
             gravity = Gravity.END or Gravity.BOTTOM
             marginEnd = (16 * density).toInt()
-            bottomMargin = (98 * density).toInt()
+            // 148dp clears the bottom navigation (~56dp) and the FAB above it
+            // (~72-128dp); the old 98dp sat on top of the FAB/menu area.
+            bottomMargin = (148 * density).toInt()
         }
         root.addView(button, lp)
+        button.bringToFront()
     }
 
     private fun removeQuickSettingsPill(activity: Activity) {
-        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        root.findViewWithTag<View>(SHORTCUT_TAG)?.let { root.removeView(it) }
+        // Search the parent overlays are added to (decorView), plus the legacy
+        // content root so a pill left by an older generation is also removed.
+        overlayRoot(activity)?.let { root ->
+            root.findViewWithTag<View>(SHORTCUT_TAG)?.let { root.removeView(it) }
+        }
+        activity.findViewById<ViewGroup>(android.R.id.content)?.let { root ->
+            root.findViewWithTag<View>(SHORTCUT_TAG)?.let { root.removeView(it) }
+        }
     }
 }
