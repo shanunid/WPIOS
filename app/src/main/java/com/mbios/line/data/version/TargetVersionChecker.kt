@@ -109,6 +109,17 @@ class TargetVersionChecker(private val context: Context) {
         info.versionName
     }.getOrNull()
 
+    fun installedReferenceVersion(): String? = runCatching {
+        val pm = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(TargetVersion.REFERENCE_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(TargetVersion.REFERENCE_PACKAGE, 0)
+        }
+        info.versionName
+    }.getOrNull()
+
     fun isLsposedManagerInstalled(): Boolean = runCatching {
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

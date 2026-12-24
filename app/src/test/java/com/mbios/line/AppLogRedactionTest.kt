@@ -24,7 +24,7 @@ class AppLogRedactionTest {
             AppLog.i(LogTag.CONFIG, "payload hideBlueTick=true")
             AppLog.w(LogTag.CONFIG, "auth secret superSensitiveToken99")
             AppLog.d(LogTag.CONFIG, "privacy.hideBlueTick: true → false")
-            AppLog.i(LogTag.VERSION, "target version detected: 2.26.42.74")
+            AppLog.i(LogTag.VERSION, "target version detected: 2.27.1.71")
             AppLog.e(LogTag.APPLY, "failed wallpaper=/data/user/0/x/wallpaper.jpg")
             AppLog.flushNow()
 
@@ -34,7 +34,7 @@ class AppLogRedactionTest {
             assertFalse("Wallpaper path leaked", serialized.contains("wallpaper.jpg"))
             assertTrue("Missing redacted marker", serialized.contains(LogRedactor.PLACEHOLDER))
             assertTrue("Diff line should stay readable", serialized.contains("privacy.hideBlueTick: true → false"))
-            assertTrue("Version string should stay readable", serialized.contains("2.26.42.74"))
+            assertTrue("Version string should stay readable", serialized.contains("2.27.1.71"))
             assertTrue("Error hook must fire in debug config", logcatCalls == 1)
 
             // Cold start persistence check

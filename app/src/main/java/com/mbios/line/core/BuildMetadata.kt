@@ -6,7 +6,7 @@ object BuildMetadata {
     const val CREATOR_HANDLE = "@shanun_id"
     const val CREATOR_TELEGRAM_URL = "https://t.me/shanun_id"
     const val SUPPORT_GROUP_URL = "https://t.me/+c2eYGJh8FIM2NmVl"
-    const val LICENSE_SUMMARY = "Proprietary personal controller — offline use on owner devices."
+    const val LICENSE_SUMMARY = "WPIOS offline patch controller — owner-rooted devices with LSPosed."
 
     val versionName: String get() = BuildConfig.VERSION_NAME
     val versionCode: Int get() = BuildConfig.VERSION_CODE

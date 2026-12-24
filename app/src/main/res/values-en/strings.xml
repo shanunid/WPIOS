@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">MBiOS Controller</string>
+    <string name="app_name">WPIOS</string>
     <string name="nav_home">Home</string>
     <string name="nav_features">Features</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_about">About</string>
 
     <string name="action_next">Next</string>
-    <string name="action_skip">Skip</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Confirm</string>
@@ -40,11 +39,13 @@
     <string name="onboarding_title">Initial Setup</string>
     <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
     <string name="onboarding_req_title">Requirements</string>
-    <string name="onboarding_req_body">This controller configures an LSPosed module for %1$s (%2$s). Root and LSPosed are required on your device.</string>
-    <string name="onboarding_root_title">Optional Root Bridge</string>
-    <string name="onboarding_root_body">Grant one-time root access to check LSPosed module status, verify versions, use the root fallback channel, and force-stop the target when requested.</string>
-    <string name="onboarding_root_grant">Allow root</string>
-    <string name="onboarding_version_title">Target Version Check</string>
+    <string name="onboarding_req_body">WPIOS controls an LSPosed module that patches stock WhatsApp %1$s (%2$s) using %3$s (%4$s) UI and settings. Root and LSPosed are required.</string>
+    <string name="onboarding_root_title">Root Access Required</string>
+    <string name="onboarding_root_body">WPIOS is not a root manager. Tapping the button below invokes your device root manager (Magisk / KernelSU / APatch) to request su access. You cannot continue until root is granted.</string>
+    <string name="onboarding_root_grant">Request root access</string>
+    <string name="onboarding_root_retry">Retry root check</string>
+    <string name="onboarding_root_denied_msg">Root access was not granted. Open Magisk, KernelSU, or APatch, allow WPIOS, then tap Retry root check.</string>
+    <string name="onboarding_version_title">Target &amp; Reference Check</string>
     <string name="onboarding_finish">Open dashboard</string>
 
     <string name="home_title">Dashboard</string>
@@ -77,7 +78,9 @@
     <string name="state_pending_apply">Pending apply</string>
     <string name="state_pending_restart">Pending restart</string>
     <string name="state_unsupported">Unsupported</string>
+    <string name="state_required">Required</string>
     <string name="value_not_installed">Not installed</string>
+    <string name="value_optional">Optional reference</string>
 
     <string name="label_app_name">App name</string>
     <string name="label_app_version">Version</string>
@@ -85,6 +88,8 @@
     <string name="label_target_package">Target package</string>
     <string name="label_expected_version">Supported version</string>
     <string name="label_detected_version">Detected version</string>
+    <string name="label_reference_package">UI/settings reference</string>
+    <string name="label_reference_version">Reference version</string>
     <string name="label_channel">Active channel</string>
     <string name="label_transition_reason">Last transition</string>
     <string name="label_module_state">Module state</string>
@@ -185,7 +190,7 @@
 
     <string name="feat_ios_theme_title">iOS interface theme</string>
     <string name="feat_ios_theme_desc">iPhone-style layout, icons, menus, and chat rooms.</string>
-    <string name="feat_ios_theme_tip">Applies iOS visual layout presets inside MBWhatsApp.</string>
+    <string name="feat_ios_theme_tip">Ports MBWhatsApp iOS visual presets onto stock WhatsApp.</string>
     <string name="feat_status_blur_title">Status-view blur effect</string>
     <string name="feat_status_blur_desc">Blur overlay behind status view with adjustable intensity.</string>
     <string name="feat_status_blur_tip" formatted="false">Adjust slider 0–100% or tap Disable.</string>
@@ -284,7 +289,7 @@
     <string name="feat_call_privacy_desc">Restrict callers to everyone, contacts, nobody, or selected.</string>
     <string name="feat_call_privacy_tip">Add per-contact overrides inside the panel.</string>
     <string name="feat_aeroplane_title">Aeroplane mode</string>
-    <string name="feat_aeroplane_desc">Pause network activity only inside MBWhatsApp.</string>
+    <string name="feat_aeroplane_desc">Pause network activity only inside WhatsApp.</string>
     <string name="feat_aeroplane_tip">Leaves system Wi-Fi and mobile data connected.</string>
     <string name="feat_hide_chat_title">Hide chat lock</string>
     <string name="feat_hide_chat_desc">Protect hidden chats with PIN, pattern, or biometric.</string>
@@ -301,7 +306,7 @@
     <string name="feat_unsaved_num_tip">Enter digits with country code.</string>
     <string name="feat_msg_self_title">Message to self</string>
     <string name="feat_msg_self_desc">Shortcut for quick personal notes and reminders.</string>
-    <string name="feat_msg_self_tip">Opens MBWhatsApp direct compose shortcut.</string>
+    <string name="feat_msg_self_tip">Opens WhatsApp directly for personal notes.</string>
     <string name="feat_del_after_send_title">Delete after sending</string>
     <string name="feat_del_after_send_desc">Auto-delete outgoing messages after a delay.</string>
     <string name="feat_del_after_send_tip">Choose delay in seconds inside sub-options.</string>

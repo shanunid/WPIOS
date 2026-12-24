@@ -71,6 +71,9 @@ data class ControllerUiState(
     val warnErrorCount: Int = 0,
     val errorCount: Int = 0,
     val onboardingStep: Int = 0,
+    val rootCheckDenied: Boolean = false,
+    val rootChecking: Boolean = false,
+    val referenceInstalledVersion: String? = null,
     val selectedFeatureCategory: FeatureCategory = FeatureCategory.INTERFACE,
     val featureSearchQuery: String = "",
     val forceStopCompletedHint: Boolean = false,
@@ -159,6 +162,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
             val backups = app.backupManager.listLocalBackups()
             val lsposedInstalled = app.versionChecker.isLsposedManagerInstalled()
             val modVer = app.versionChecker.installedModuleVersion()
+            val refVer = app.versionChecker.installedReferenceVersion()
             _uiState.update {
                 it.copy(
                     loaded = true,
@@ -168,6 +172,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     versionReport = version,
                     lsposedManagerInstalled = lsposedInstalled,
                     installedModuleVersion = modVer,
+                    referenceInstalledVersion = refVer,
                     localBackups = backups,
                     hideChatAttempts = app.lockStore.getFailedAttempts(LockScope.HIDE_CHAT),
                     appLockAttempts = app.lockStore.getFailedAttempts(LockScope.APP_LOCK),
@@ -183,25 +188,22 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
     }
 
     fun requestRootOptIn() {
+        _uiState.update { it.copy(rootChecking = true, rootCheckDenied = false) }
         viewModelScope.launch(Dispatchers.IO) {
             val granted = app.rootBridge.requestRootOptIn()
             app.prefsStore.setRootOptedIn(granted)
             val version = app.repository.refreshDiagnostics(granted)
+            val refVer = app.versionChecker.installedReferenceVersion()
             _uiState.update {
                 it.copy(
+                    rootChecking = false,
+                    rootCheckDenied = !granted,
                     versionReport = version,
-                    onboardingStep = 2,
+                    referenceInstalledVersion = refVer,
+                    // Mandatory gate: only advance past Step 2 when OS root manager granted su.
+                    onboardingStep = if (granted && it.onboardingStep == 1) 2 else it.onboardingStep,
                 )
             }
-        }
-    }
-
-    fun skipRootOptIn() {
-        AppLog.i(LogTag.UI, "onboarding step=2 reason=root_skipped")
-        viewModelScope.launch(Dispatchers.IO) {
-            app.prefsStore.setRootOptedIn(false)
-            val version = app.repository.refreshDiagnostics(false)
-            _uiState.update { it.copy(versionReport = version, onboardingStep = 2) }
         }
     }
 
@@ -221,6 +223,7 @@ class ControllerViewModel(private val app: ControllerApp) : ViewModel() {
                     versionReport = report,
                     lsposedManagerInstalled = app.versionChecker.isLsposedManagerInstalled(),
                     installedModuleVersion = app.versionChecker.installedModuleVersion(),
+                    referenceInstalledVersion = app.versionChecker.installedReferenceVersion(),
                     localBackups = app.backupManager.listLocalBackups(),
                 )
             }

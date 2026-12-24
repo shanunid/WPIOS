@@ -18,6 +18,7 @@
 
     <!-- Business package com.whatsapp.w4b intentionally omitted while single-target mode is active. -->
     <queries>
+        <package android:name="com.whatsapp" />
         <package android:name="com.whatsamb" />
         <package android:name="com.mbios.line.module" />
         <package android:name="org.lsposed.manager" />

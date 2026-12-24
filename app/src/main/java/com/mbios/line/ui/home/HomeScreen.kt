@@ -169,6 +169,18 @@ fun HomeScreen(
             }
         }
 
+        // Mandatory root warning card if permission was revoked after onboarding
+        if (!uiState.prefs.rootOptedIn) {
+            item {
+                ErrorDetailsCard(
+                    title = stringResource(R.string.onboarding_root_title),
+                    message = stringResource(R.string.onboarding_root_denied_msg),
+                    errorCode = ErrorCodes.ROOT_SHELL_UNAVAILABLE,
+                    onDetailsClick = { onOpenLogs("ROOT", ErrorCodes.ROOT_SHELL_UNAVAILABLE) },
+                )
+            }
+        }
+
         // Error cards with Details chip linking into LogViewer
         if (!uiState.versionReport.canActivate) {
             item {
@@ -291,6 +303,11 @@ fun HomeScreen(
                         label = stringResource(R.string.label_detected_version),
                         value = uiState.versionReport.installedVersion
                             ?: stringResource(R.string.value_not_installed),
+                        monospace = true,
+                    )
+                    KeyValueRow(
+                        label = stringResource(R.string.label_reference_package),
+                        value = "${TargetVersion.REFERENCE_PACKAGE} (${TargetVersion.REFERENCE_VERSION})",
                         monospace = true,
                     )
                 }

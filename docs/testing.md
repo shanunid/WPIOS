@@ -8,7 +8,7 @@ All unit tests run purely on the JVM via `./gradlew :app:testDebugUnitTest`:
 |---|---|
 | `ConfigSchemaTest.kt` | Deterministic `ConfigSchema.default()`, full JSON round-trip, missing & explicit `null` fields defaulting safely. |
 | `ConfigMigrationTest.kt` | Pure migrations `1 -> 2`, `2 -> 3`, `1 -> 3`, legacy `hideBlueTick` split, and unsupported version emitting `CONFIG_MIGRATE_ERROR`. |
-| `TargetVersionTest.kt` | Exact extracted target (`com.whatsamb`, `2.26.42.74`), mismatch (`2.26.49.97`) logging `VERSION_TARGET_MISMATCH`, and null/blank unreadable handling. |
+| `TargetVersionTest.kt` | Exact stock target (`com.whatsapp`, `2.27.1.71`) + MBWhatsApp reference (`com.whatsamb`, `2.26.42.74`), mismatch (`2.26.42.74`) logging `VERSION_TARGET_MISMATCH`, and null/blank unreadable handling. |
 | `FeatureCatalogTest.kt` | Unique IDs across all 54 features, every category populated, defaults matching `ConfigSchema.default()`, toggle round-trip for every entry. |
 | `ConfigDiffTest.kt` | Before/after diff exact pending-change set, `key: old → new` log line format, empty diff for identical configs. |
 | `ProviderContractTest.kt` | `SecurityException` -> `CHANNEL_PROVIDER_SECURITY` + fallback switch, `RemoteException` -> `CHANNEL_PROVIDER_REMOTE`, `null` bundle -> `CHANNEL_PROVIDER_NULL`, root fallback copy command format. |

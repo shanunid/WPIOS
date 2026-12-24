@@ -19,7 +19,7 @@ This document defines what the separate LSPosed companion module (`ProviderContr
 
 <queries>
     <package android:name="com.mbios.line" />
-    <package android:name="com.whatsamb" />
+    <package android:name="com.whatsapp" />
 </queries>
 ```
 
@@ -27,7 +27,7 @@ The module must also register an exported receiver for `com.mbios.line.action.CO
 
 ## 3. Reading Configuration
 
-1. On `Application.onCreate` inside `com.whatsamb` (or helper context) and whenever `ACTION_CONFIG_UPDATED` arrives:
+1. On `Application.onCreate` inside `com.whatsapp` (stock WhatsApp target) and whenever `ACTION_CONFIG_UPDATED` arrives:
    - Query `content://com.mbios.line.config/config` (columns `json`, `schema_version`).
    - If `schema_version` does not equal the module's supported schema version (`3`), refuse to apply and emit `ACTION_MODULE_STATE` with `EXTRA_STATE = "unsupported"` and `EXTRA_REASON = "schema_mismatch:<remote>"`.
    - If the provider is unreachable, read fallback XML/JSON at `/data/data/com.mbios.line.module/shared_prefs/module_config.xml`.
@@ -38,7 +38,7 @@ The module must also register an exported receiver for `com.mbios.line.action.CO
 - Echo `EXTRA_CORRELATION_ID` in every `ACTION_MODULE_STATE` broadcast targeting `com.mbios.line` with permission `com.mbios.line.permission.WRITE_MODULE_CONFIG`.
 - Allowed `EXTRA_STATE` values:
   - `applied` — all updated fields are active immediately.
-  - `restart_required` — config saved; `com.whatsamb` process restart required.
+  - `restart_required` — config saved; `com.whatsapp` process restart required.
   - `unsupported` — schema version or target build capability mismatch.
   - `error` — runtime error; include redacted summary in `EXTRA_REASON`.
 - Expose `call("get_capabilities")` returning `{ "hotReload": true|false }`. The controller trusts this assertion rather than guessing restart requirements.

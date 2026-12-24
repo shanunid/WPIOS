@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MBiOS Controller</string>
+    <string name="app_name">WPIOS</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_features">Fitur</string>
     <string name="nav_tools">Alat</string>
     <string name="nav_about">Tentang</string>
 
     <string name="action_next">Lanjut</string>
-    <string name="action_skip">Lewati</string>
     <string name="action_back">Kembali</string>
     <string name="action_cancel">Batal</string>
     <string name="action_confirm">Konfirmasi</string>
@@ -40,11 +39,13 @@
     <string name="onboarding_title">Pengaturan Awal</string>
     <string name="onboarding_step_indicator">Langkah %1$d dari %2$d</string>
     <string name="onboarding_req_title">Persyaratan</string>
-    <string name="onboarding_req_body">Controller ini mengatur modul LSPosed untuk %1$s (%2$s). Diperlukan akses root dan LSPosed di perangkat Anda.</string>
-    <string name="onboarding_root_title">Root Bridge Opsional</string>
-    <string name="onboarding_root_body">Izinkan akses root satu kali untuk memeriksa status modul LSPosed, memverifikasi versi, memakai jalur fallback root, dan paksa berhenti target bila diminta.</string>
-    <string name="onboarding_root_grant">Izinkan root</string>
-    <string name="onboarding_version_title">Pemeriksaan Versi Target</string>
+    <string name="onboarding_req_body">WPIOS mengontrol modul LSPosed untuk mempatch WhatsApp biasa %1$s (%2$s) dengan UI dan pengaturan %3$s (%4$s). Root dan LSPosed wajib aktif.</string>
+    <string name="onboarding_root_title">Akses Root Wajib</string>
+    <string name="onboarding_root_body">WPIOS bukan root manager. Tombol ini memicu dialog root manager perangkat (Magisk / KernelSU / APatch) untuk meminta izin su. Langkah ini wajib berhasil untuk lanjut.</string>
+    <string name="onboarding_root_grant">Minta akses root</string>
+    <string name="onboarding_root_retry">Cek ulang akses root</string>
+    <string name="onboarding_root_denied_msg">Akses root belum diberikan. Buka Magisk, KernelSU, atau APatch, izinkan WPIOS, lalu tekan Cek ulang akses root.</string>
+    <string name="onboarding_version_title">Pemeriksaan Target &amp; Referensi</string>
     <string name="onboarding_finish">Buka beranda</string>
 
     <string name="home_title">Beranda</string>
@@ -77,7 +78,9 @@
     <string name="state_pending_apply">Menunggu apply</string>
     <string name="state_pending_restart">Perlu restart</string>
     <string name="state_unsupported">Tidak didukung</string>
+    <string name="state_required">Wajib</string>
     <string name="value_not_installed">Belum terpasang</string>
+    <string name="value_optional">Referensi opsional</string>
 
     <string name="label_app_name">Nama aplikasi</string>
     <string name="label_app_version">Versi</string>
@@ -85,6 +88,8 @@
     <string name="label_target_package">Paket target</string>
     <string name="label_expected_version">Versi didukung</string>
     <string name="label_detected_version">Versi terdeteksi</string>
+    <string name="label_reference_package">Referensi UI/pengaturan</string>
+    <string name="label_reference_version">Versi referensi</string>
     <string name="label_channel">Saluran aktif</string>
     <string name="label_transition_reason">Transisi terakhir</string>
     <string name="label_module_state">Status modul</string>
@@ -185,7 +190,7 @@
 
     <string name="feat_ios_theme_title">Tema antarmuka iOS</string>
     <string name="feat_ios_theme_desc">Tata letak, ikon, menu, dan ruang obrolan gaya iPhone.</string>
-    <string name="feat_ios_theme_tip">Menerapkan preset tampilan iOS di dalam MBWhatsApp.</string>
+    <string name="feat_ios_theme_tip">Memporting preset tampilan iOS MBWhatsApp ke WhatsApp biasa.</string>
     <string name="feat_status_blur_title">Efek blur tampilan status</string>
     <string name="feat_status_blur_desc">Efek blur di latar status dengan intensitas fleksibel.</string>
     <string name="feat_status_blur_tip" formatted="false">Atur slider 0–100% atau tekan Nonaktifkan.</string>
@@ -284,7 +289,7 @@
     <string name="feat_call_privacy_desc">Batasi ke semua, kontak, tidak ada, atau pilihan.</string>
     <string name="feat_call_privacy_tip">Tambahkan pengecualian kontak di panel.</string>
     <string name="feat_aeroplane_title">Mode pesawat</string>
-    <string name="feat_aeroplane_desc">Hentikan jaringan hanya di dalam MBWhatsApp.</string>
+    <string name="feat_aeroplane_desc">Hentikan jaringan hanya di dalam WhatsApp.</string>
     <string name="feat_aeroplane_tip">Wi-Fi dan data seluler perangkat tetap aktif.</string>
     <string name="feat_hide_chat_title">Kunci obrolan tersembunyi</string>
     <string name="feat_hide_chat_desc">Lindungi chat tersembunyi dengan PIN, pola, atau biometrik.</string>
@@ -301,7 +306,7 @@
     <string name="feat_unsaved_num_tip">Masukkan nomor dengan kode negara.</string>
     <string name="feat_msg_self_title">Pesan ke diri sendiri</string>
     <string name="feat_msg_self_desc">Pintasan cepat untuk catatan dan pengingat.</string>
-    <string name="feat_msg_self_tip">Membuka pintasan obrolan langsung di MBWhatsApp.</string>
+    <string name="feat_msg_self_tip">Membuka WhatsApp secara langsung untuk catatan pribadi.</string>
     <string name="feat_del_after_send_title">Hapus setelah kirim</string>
     <string name="feat_del_after_send_desc">Hapus otomatis pesan terkirim setelah jeda.</string>
     <string name="feat_del_after_send_tip">Pilih jeda detik di opsi tambahan.</string>

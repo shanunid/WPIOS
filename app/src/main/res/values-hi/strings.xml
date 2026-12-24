@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MBiOS Controller</string>
+    <string name="app_name">WPIOS</string>
     <string name="nav_home">होम</string>
     <string name="nav_features">फ़ीचर्स</string>
     <string name="nav_tools">टूल्स</string>
     <string name="nav_about">परिचय</string>
 
     <string name="action_next">आगे</string>
-    <string name="action_skip">छोड़ें</string>
     <string name="action_back">वापस</string>
     <string name="action_cancel">रद्द करें</string>
     <string name="action_confirm">पुष्टि करें</string>
@@ -40,11 +39,13 @@
     <string name="onboarding_title">प्रारंभिक सेटअप</string>
     <string name="onboarding_step_indicator">चरण %1$d / %2$d</string>
     <string name="onboarding_req_title">आवश्यकताएं</string>
-    <string name="onboarding_req_body">यह कंट्रोलर %1$s (%2$s) के लिए LSPosed मॉड्यूल को नियंत्रित करता है। रूट और LSPosed आवश्यक हैं।</string>
-    <string name="onboarding_root_title">वैकल्पिक रूट ब्रिज</string>
-    <string name="onboarding_root_body">LSPosed स्थिति जांचने, वर्ज़न सत्यापित करने, रूट फ़ॉलबैक उपयोग करने और आवश्यकता पड़ने पर ऐप रोकने के लिए एक बार रूट अनुमति दें।</string>
-    <string name="onboarding_root_grant">रूट अनुमति दें</string>
-    <string name="onboarding_version_title">टारगेट वर्ज़न जांच</string>
+    <string name="onboarding_req_body">WPIOS उस LSPosed मॉड्यूल को नियंत्रित करता है जो मूल WhatsApp %1$s (%2$s) को %3$s (%4$s) UI और सेटिंग्स से पैच करता है। रूट और LSPosed अनिवार्य हैं।</string>
+    <string name="onboarding_root_title">रूट एक्सेस अनिवार्य</string>
+    <string name="onboarding_root_body">WPIOS रूट मैनेजर नहीं है। नीचे दिया बटन Magisk / KernelSU / APatch के ज़रिए su अनुमति मांगता है। रूट मिलने के बिना आगे नहीं बढ़ सकते।</string>
+    <string name="onboarding_root_grant">रूट एक्सेस मांगें</string>
+    <string name="onboarding_root_retry">पुनः जांचें</string>
+    <string name="onboarding_root_denied_msg">रूट एक्सेस नहीं मिला। Magisk, KernelSU या APatch खोलें, WPIOS को अनुमति दें और पुनः जांचें।</string>
+    <string name="onboarding_version_title">टारगेट और संदर्भ जांच</string>
     <string name="onboarding_finish">डैशबोर्ड खोलें</string>
 
     <string name="home_title">डैशबोर्ड</string>
@@ -77,7 +78,9 @@
     <string name="state_pending_apply">लागू शेष</string>
     <string name="state_pending_restart">रीस्टार्ट शेष</string>
     <string name="state_unsupported">असमर्थित</string>
+    <string name="state_required">अनिवार्य</string>
     <string name="value_not_installed">इंस्टॉल नहीं</string>
+    <string name="value_optional">वैकल्पिक संदर्भ</string>
 
     <string name="label_app_name">ऐप नाम</string>
     <string name="label_app_version">वर्ज़न</string>
@@ -85,6 +88,8 @@
     <string name="label_target_package">टारगेट पैकेज</string>
     <string name="label_expected_version">समर्थित वर्ज़न</string>
     <string name="label_detected_version">पाया गया वर्ज़न</string>
+    <string name="label_reference_package">UI/सेटिंग संदर्भ</string>
+    <string name="label_reference_version">संदर्भ वर्ज़न</string>
     <string name="label_channel">सक्रिय चैनल</string>
     <string name="label_transition_reason">अंतिम बदलाव</string>
     <string name="label_module_state">मॉड्यूल स्थिति</string>
@@ -185,7 +190,7 @@
 
     <string name="feat_ios_theme_title">iOS इंटरफ़ेस थीम</string>
     <string name="feat_ios_theme_desc">iPhone जैसा लेआउट, आइकन, मेनू और चैट।</string>
-    <string name="feat_ios_theme_tip">MBWhatsApp में iOS प्रीसेट लागू करता है।</string>
+    <string name="feat_ios_theme_tip">मूल WhatsApp पर MBWhatsApp iOS प्रीसेट लागू करता है।</string>
     <string name="feat_status_blur_title">स्टेटस ब्लर प्रभाव</string>
     <string name="feat_status_blur_desc">स्टेटस स्क्रीन पर नियंत्रित ब्लर।</string>
     <string name="feat_status_blur_tip" formatted="false">स्लाइडर 0–100% बदलें या बंद करें।</string>
@@ -284,7 +289,7 @@
     <string name="feat_call_privacy_desc">सभी, संपर्क, कोई नहीं या चयनित।</string>
     <string name="feat_call_privacy_tip">पैनल में अपवाद जोड़ें।</string>
     <string name="feat_aeroplane_title">एयरप्लेन मोड</string>
-    <string name="feat_aeroplane_desc">केवल MBWhatsApp के भीतर नेटवर्क रोकें।</string>
+    <string name="feat_aeroplane_desc">केवल WhatsApp के भीतर नेटवर्क रोकें।</string>
     <string name="feat_aeroplane_tip">फ़ोन का इंटरनेट चालू रहता है।</string>
     <string name="feat_hide_chat_title">हिडन चैट लॉक</string>
     <string name="feat_hide_chat_desc">पिन, पैटर्न या बायोमेट्रिक सुरक्षा।</string>
@@ -301,7 +306,7 @@
     <string name="feat_unsaved_num_tip">देश कोड सहित नंबर डालें।</string>
     <string name="feat_msg_self_title">स्वयं को संदेश</string>
     <string name="feat_msg_self_desc">त्वरित नोट्स और रिमाइंडर शॉर्टकट।</string>
-    <string name="feat_msg_self_tip">MBWhatsApp डायरेक्ट शॉर्टकट खोलता है।</string>
+    <string name="feat_msg_self_tip">नोट्स के लिए सीधे WhatsApp खोलता है।</string>
     <string name="feat_del_after_send_title">भेजने के बाद हटाएं</string>
     <string name="feat_del_after_send_desc">देरी के बाद भेजे गए संदेश हटाएं।</string>
     <string name="feat_del_after_send_tip">सेकंड में समय चुनें।</string>

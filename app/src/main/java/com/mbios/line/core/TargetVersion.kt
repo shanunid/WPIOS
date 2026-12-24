@@ -1,15 +1,23 @@
 package com.mbios.line.core
 
 /**
- * Authoritative target package and version extracted from SRC/MBWhatsApp_3.4.3_by_stefanoYG.apk
- * and confirmed via `aapt dump badging` (build-tools 35.0.0).
+ * Authoritative patch target (stock WhatsApp) and UI/settings reference (MBWhatsApp),
+ * both confirmed via `aapt dump badging` (build-tools 35.0.0) against SRC/*.apk.
  */
 object TargetVersion {
-    const val TARGET_PACKAGE = "com.whatsamb"
-    const val TARGET_VERSION = "2.26.42.74"
-    const val TARGET_VERSION_CODE = 2147483647L
-    const val TARGET_APP_LABEL = "MBWhatsApp"
-    const val TARGET_MOD_RELEASE = "3.4.3"
+    // Stock WhatsApp APK patched at runtime via LSPosed + Root.
+    const val TARGET_PACKAGE = "com.whatsapp"
+    const val TARGET_VERSION = "2.27.1.71"
+    const val TARGET_VERSION_CODE = 270107149L
+    const val TARGET_APP_LABEL = "WhatsApp"
+
+    // MBWhatsApp APK used strictly as the iOS UI, assets, and settings blueprint.
+    const val REFERENCE_PACKAGE = "com.whatsamb"
+    const val REFERENCE_VERSION = "2.26.42.74"
+    const val REFERENCE_VERSION_CODE = 2147483647L
+    const val REFERENCE_APP_LABEL = "MBWhatsApp"
+    const val REFERENCE_MOD_RELEASE = "3.4.3"
+
     const val SUPPORTS_BUSINESS_PACKAGE = false
     const val BUSINESS_PACKAGE = "com.whatsapp.w4b"
     const val LSPOSED_MANAGER_PACKAGE = "org.lsposed.manager"

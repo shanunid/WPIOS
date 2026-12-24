@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MBiOS Controller</string>
+    <string name="app_name">WPIOS</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_features">الميزات</string>
     <string name="nav_tools">الأدوات</string>
     <string name="nav_about">حول</string>
 
     <string name="action_next">التالي</string>
-    <string name="action_skip">تخطي</string>
     <string name="action_back">رجوع</string>
     <string name="action_cancel">إلغاء</string>
     <string name="action_confirm">تأكيد</string>
@@ -40,11 +39,13 @@
     <string name="onboarding_title">الإعداد الأولي</string>
     <string name="onboarding_step_indicator">الخطوة %1$d من %2$d</string>
     <string name="onboarding_req_title">المتطلبات</string>
-    <string name="onboarding_req_body">يدير هذا التطبيق وحدة LSPosed لحزمة %1$s (%2$s). يتطلب الجذر و LSPosed.</string>
-    <string name="onboarding_root_title">جسر الجذر الاختياري</string>
-    <string name="onboarding_root_body">امنح إذن الجذر مرة واحدة للتحقق من حالة الوحدة والإصدار واستخدام النسخ الاحتياطي وإيقاف التطبيق المستهدف عند الطلب.</string>
-    <string name="onboarding_root_grant">السماح بالجذر</string>
-    <string name="onboarding_version_title">فحص إصدار الهدف</string>
+    <string name="onboarding_req_body">يتحكم WPIOS في وحدة LSPosed لتعديل واتساب الرسمي %1$s (%2$s) بواجهة وإعدادات %3$s (%4$s). الجذر و LSPosed إلزاميان.</string>
+    <string name="onboarding_root_title">صلاحية الجذر إلزامية</string>
+    <string name="onboarding_root_body">WPIOS ليس مدير جذر. الزر يطلب إذن su عبر مدير الجذر (Magisk / KernelSU / APatch). لا يمكن المتابعة بدون الجذر.</string>
+    <string name="onboarding_root_grant">طلب صلاحية الجذر</string>
+    <string name="onboarding_root_retry">إعادة الفحص</string>
+    <string name="onboarding_root_denied_msg">لم يتم منح الجذر. افتح Magisk أو KernelSU أو APatch وامنح الإذن لـ WPIOS ثم أعد الفحص.</string>
+    <string name="onboarding_version_title">فحص الهدف والمرجع</string>
     <string name="onboarding_finish">فتح لوحة التحكم</string>
 
     <string name="home_title">لوحة التحكم</string>
@@ -77,7 +78,9 @@
     <string name="state_pending_apply">بانتظار التطبيق</string>
     <string name="state_pending_restart">يلزم إعادة تشغيل</string>
     <string name="state_unsupported">غير مدعوم</string>
+    <string name="state_required">إلزامي</string>
     <string name="value_not_installed">غير مثبت</string>
+    <string name="value_optional">مرجع اختياري</string>
 
     <string name="label_app_name">اسم التطبيق</string>
     <string name="label_app_version">الإصدار</string>
@@ -85,6 +88,8 @@
     <string name="label_target_package">الحزمة المستهدفة</string>
     <string name="label_expected_version">الإصدار المدعوم</string>
     <string name="label_detected_version">الإصدار المكتشف</string>
+    <string name="label_reference_package">مرجع الواجهة/الإعدادات</string>
+    <string name="label_reference_version">إصدار المرجع</string>
     <string name="label_channel">القناة النشطة</string>
     <string name="label_transition_reason">آخر انتقال</string>
     <string name="label_module_state">حالة الوحدة</string>
@@ -185,7 +190,7 @@
 
     <string name="feat_ios_theme_title">سمة واجهة iOS</string>
     <string name="feat_ios_theme_desc">تصميم وأيقونات وقوائم ومحادثات بأسلوب iPhone.</string>
-    <string name="feat_ios_theme_tip">يطبق أنماط iOS داخل MBWhatsApp.</string>
+    <string name="feat_ios_theme_tip">ينقل أنماط iOS من MBWhatsApp إلى واتساب الرسمي.</string>
     <string name="feat_status_blur_title">ضبابية عرض الحالة</string>
     <string name="feat_status_blur_desc">تأثير ضبابي خلف الحالة بشدة قابلة للتعديل.</string>
     <string name="feat_status_blur_tip" formatted="false">اضبط الشريط 0–100% أو عطّل.</string>
@@ -284,7 +289,7 @@
     <string name="feat_call_privacy_desc">الجميع أو الجهات أو لا أحد أو محددين.</string>
     <string name="feat_call_privacy_tip">أضف الاستثناءات داخل اللوحة.</string>
     <string name="feat_aeroplane_title">وضع الطيران</string>
-    <string name="feat_aeroplane_desc">قطع الإنترنت داخل MBWhatsApp فقط.</string>
+    <string name="feat_aeroplane_desc">قطع الإنترنت داخل WhatsApp فقط.</string>
     <string name="feat_aeroplane_tip">يبقى اتصال الهاتف فعالاً.</string>
     <string name="feat_hide_chat_title">قفل المحادثات المخفية</string>
     <string name="feat_hide_chat_desc">حماية برمز PIN أو نمط أو بصمة.</string>
@@ -301,7 +306,7 @@
     <string name="feat_unsaved_num_tip">أدخل الرقم مع رمز الدولة.</string>
     <string name="feat_msg_self_title">رسالة لنفسي</string>
     <string name="feat_msg_self_desc">اختصار للملاحظات والتذكيرات.</string>
-    <string name="feat_msg_self_tip">يفتح اختصار MBWhatsApp.</string>
+    <string name="feat_msg_self_tip">يفتح WhatsApp مباشرة للملاحظات الشخصية.</string>
     <string name="feat_del_after_send_title">حذف بعد الإرسال</string>
     <string name="feat_del_after_send_desc">حذف الرسائل الصادرة بعد مهلة.</string>
     <string name="feat_del_after_send_tip">اختر الثواني في الخيارات.</string>

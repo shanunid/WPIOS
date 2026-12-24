@@ -2,6 +2,15 @@
 
 All notable changes to the MBWhatsApp LSPosed Controller (`com.mbios.line`) are documented here.
 
+## [1.1.0] - 2026-12-24
+
+### Changed
+- Renamed application display name to `WPIOS` across all 5 locales and release metadata.
+- Corrected patch-controller architecture: stock WhatsApp (`com.whatsapp` `2.27.1.71`) is `TARGET_PACKAGE` (hooked runtime target), while MBWhatsApp (`com.whatsamb` `2.26.42.74`) is `REFERENCE_PACKAGE` (iOS UI, fonts, emoji, balloons, and settings blueprint).
+- Made root access **mandatory** in Onboarding Step 2 (removed Skip button) and clarified wording that WPIOS is not a root manager — tapping **Request root access** triggers Magisk / KernelSU / APatch `su` dialog.
+- Upgraded `ui/theme/` to a three-layer design token system (`WpiosPrimitives` -> `WpiosSemanticColors` -> `WpiosComponentTokens`) documented in `docs/design-system.md`.
+- Upgraded `compileSdk`/`targetSdk` to Android 17 (`37`, `build-tools;37.0.0`).
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

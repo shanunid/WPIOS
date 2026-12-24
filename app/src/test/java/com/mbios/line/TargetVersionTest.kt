@@ -18,16 +18,18 @@ class TargetVersionTest {
     }
 
     @Test
-    fun exactExtractedVersionMatches() {
-        assertEquals("com.whatsamb", TargetVersion.TARGET_PACKAGE)
-        assertEquals("2.26.42.74", TargetVersion.TARGET_VERSION)
-        assertEquals(TargetVersion.MatchResult.MATCH, TargetVersion.compare("2.26.42.74"))
-        assertTrue(TargetVersion.isCompatible("2.26.42.74"))
+    fun exactStockTargetAndReferenceConstantsMatchExtractedApks() {
+        assertEquals("com.whatsapp", TargetVersion.TARGET_PACKAGE)
+        assertEquals("2.27.1.71", TargetVersion.TARGET_VERSION)
+        assertEquals("com.whatsamb", TargetVersion.REFERENCE_PACKAGE)
+        assertEquals("2.26.42.74", TargetVersion.REFERENCE_VERSION)
+        assertEquals(TargetVersion.MatchResult.MATCH, TargetVersion.compare("2.27.1.71"))
+        assertTrue(TargetVersion.isCompatible("2.27.1.71"))
     }
 
     @Test
     fun mismatchedVersionRefusesActivationAndRecordsErrorCode() {
-        val detected = "2.26.49.97"
+        val detected = "2.26.42.74"
         val result = TargetVersion.compare(detected)
         assertEquals(TargetVersion.MatchResult.MISMATCH, result)
         assertFalse(TargetVersion.isCompatible(detected))

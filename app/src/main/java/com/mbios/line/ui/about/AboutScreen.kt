@@ -57,6 +57,12 @@ fun AboutScreen(
                     KeyValueRow(label = stringResource(R.string.label_creator), value = BuildMetadata.CREATOR_HANDLE)
                     KeyValueRow(label = stringResource(R.string.label_target_package), value = TargetVersion.TARGET_PACKAGE, monospace = true)
                     KeyValueRow(label = stringResource(R.string.label_expected_version), value = TargetVersion.TARGET_VERSION, monospace = true)
+                    KeyValueRow(label = stringResource(R.string.label_reference_package), value = TargetVersion.REFERENCE_PACKAGE, monospace = true)
+                    KeyValueRow(
+                        label = stringResource(R.string.label_reference_version),
+                        value = "${TargetVersion.REFERENCE_VERSION} (${uiState.referenceInstalledVersion ?: stringResource(R.string.value_optional)})",
+                        monospace = true,
+                    )
                     KeyValueRow(label = stringResource(R.string.label_channel), value = uiState.activeChannel.label, monospace = true)
                     KeyValueRow(label = stringResource(R.string.label_transition_reason), value = uiState.channelReason, monospace = true)
                     KeyValueRow(label = stringResource(R.string.label_module_package), value = ProviderContract.MODULE_PACKAGE, monospace = true)
