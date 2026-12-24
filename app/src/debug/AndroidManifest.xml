@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only scaffold for exercising ACTION_CONFIG_UPDATED -> ACTION_MODULE_STATE locally. -->
+        <receiver
+            android:name=".debug.DebugStubModuleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.mbios.line.action.CONFIG_UPDATED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

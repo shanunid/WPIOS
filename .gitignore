@@ -27,5 +27,5 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Local source APKs (do not commit proprietary binaries)
-SRC/
+# Local source APKs at repo root (do not ignore app/src/)
+/SRC/

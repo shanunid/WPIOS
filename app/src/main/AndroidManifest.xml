@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <permission
+        android:name="com.mbios.line.permission.READ_MODULE_CONFIG"
+        android:protectionLevel="signature" />
+    <permission
+        android:name="com.mbios.line.permission.WRITE_MODULE_CONFIG"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.mbios.line.permission.READ_MODULE_CONFIG" />
+    <uses-permission android:name="com.mbios.line.permission.WRITE_MODULE_CONFIG" />
+
+    <!-- Business package com.whatsapp.w4b intentionally omitted while single-target mode is active. -->
+    <queries>
+        <package android:name="com.whatsamb" />
+        <package android:name="com.mbios.line.module" />
+        <package android:name="org.lsposed.manager" />
+    </queries>
+
+    <application
+        android:name=".ControllerApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WPIOSController">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name=".data.channel.ConfigProvider"
+            android:authorities="${applicationId}.config"
+            android:exported="true"
+            android:readPermission="com.mbios.line.permission.READ_MODULE_CONFIG"
+            android:writePermission="com.mbios.line.permission.WRITE_MODULE_CONFIG" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <receiver
+            android:name=".data.channel.ModuleStateReceiver"
+            android:exported="true"
+            android:permission="com.mbios.line.permission.WRITE_MODULE_CONFIG">
+            <intent-filter>
+                <action android:name="com.mbios.line.action.MODULE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".data.boot.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

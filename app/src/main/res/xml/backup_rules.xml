@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="logs/" />
+    <exclude domain="file" path="wallpapers/" />
+    <exclude domain="file" path="pending_apply.json" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>
