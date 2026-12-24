@@ -1,5 +1,6 @@
 package com.mbios.line.core
 
+import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
@@ -33,6 +34,8 @@ object LocaleHelper {
         AppCompatDelegate.setApplicationLocales(locales)
     }
 
+    // Offline APK with language splitting disabled; Play Core split-install is intentionally unused.
+    @SuppressLint("AppBundleLocaleChanges")
     fun wrapContext(base: Context, languageTag: String): Context {
         val normalized = normalizeTag(languageTag)
         if (normalized == "system" || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

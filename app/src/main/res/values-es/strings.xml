@@ -188,7 +188,7 @@
     <string name="feat_ios_theme_tip">Aplica estilos visuales iOS dentro de MBWhatsApp.</string>
     <string name="feat_status_blur_title">Desenfoque de estados</string>
     <string name="feat_status_blur_desc">Efecto blur en estados con intensidad ajustable.</string>
-    <string name="feat_status_blur_tip">Ajusta de 0 a 100% o desactiva.</string>
+    <string name="feat_status_blur_tip" formatted="false">Ajusta de 0 a 100% o desactiva.</string>
     <string name="feat_conv_preview_title">Vista previa de chat</string>
     <string name="feat_conv_preview_desc">Previsualiza chats al mantener pulsado.</string>
     <string name="feat_conv_preview_tip">Evita abrir la conversación completa.</string>

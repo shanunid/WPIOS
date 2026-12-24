@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">MBiOS Controller</string>
     <string name="nav_home">Home</string>
     <string name="nav_features">Features</string>
@@ -134,9 +134,9 @@
     <string name="sub_phone_number_label">Phone number with country code</string>
     <string name="sub_schedule_time_label">Schedule time (ISO)</string>
     <string name="sub_trigger_keyword">Trigger keyword</string>
-    <string name="sub_media_limits">Video max %1$d MB · Max %2$d images</string>
+    <string name="sub_media_limits" tools:ignore="PluralsCandidate">Video max %1$d MB · Max %2$d images</string>
     <string name="sub_lossless_media">High resolution without compression</string>
-    <string name="sub_status_limits">Max %1$d characters · Up to %2$d minutes</string>
+    <string name="sub_status_limits" tools:ignore="PluralsCandidate">Max %1$d characters · Up to %2$d minutes</string>
     <string name="sub_dual_status">Secondary account: %1$s</string>
     <string name="sub_antiban_posture">Protection posture: %1$s</string>
     <string name="sub_blocked_pending">Check requested; waiting for module report.</string>
@@ -177,7 +177,7 @@
     <string name="logs_hide_trace">Hide trace</string>
 
     <string name="about_title">About</string>
-    <string name="about_error_count">%1$d errors</string>
+    <string name="about_error_count" tools:ignore="PluralsCandidate">%1$d errors</string>
     <string name="about_open_creator">Creator %1$s (Telegram)</string>
     <string name="about_open_support">Support group</string>
     <string name="about_open_logs">Open log viewer</string>
@@ -188,7 +188,7 @@
     <string name="feat_ios_theme_tip">Applies iOS visual layout presets inside MBWhatsApp.</string>
     <string name="feat_status_blur_title">Status-view blur effect</string>
     <string name="feat_status_blur_desc">Blur overlay behind status view with adjustable intensity.</string>
-    <string name="feat_status_blur_tip">Adjust slider 0–100% or tap Disable.</string>
+    <string name="feat_status_blur_tip" formatted="false">Adjust slider 0–100% or tap Disable.</string>
     <string name="feat_conv_preview_title">Conversation preview</string>
     <string name="feat_conv_preview_desc">Preview chats on long-press without opening them.</string>
     <string name="feat_conv_preview_tip">Prevents full thread navigation when peeking.</string>

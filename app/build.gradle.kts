@@ -37,12 +37,13 @@ val gitCommitHash: String = runCatching {
 
 android {
     namespace = "com.mbios.line"
-    compileSdk = 35
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.mbios.line"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
 
@@ -105,17 +106,18 @@ android {
         buildConfig = true
     }
 
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = true
         checkReleaseBuilds = true
         textReport = true
-        disable += listOf(
-            "GradleDependency",
-            "AndroidGradlePluginVersion",
-            "NewerVersionAvailable",
-            "OldTargetApi",
-        )
+        disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }
 
     packaging {

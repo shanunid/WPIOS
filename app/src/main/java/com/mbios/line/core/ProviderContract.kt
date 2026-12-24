@@ -1,5 +1,6 @@
 package com.mbios.line.core
 
+import android.annotation.SuppressLint
 import com.mbios.line.BuildConfig
 
 /**
@@ -76,9 +77,12 @@ object ProviderContract {
     // Fallback storage paths
     const val FALLBACK_FILE_NAME = "module_config.json"
     const val PENDING_APPLY_FILE_NAME = "pending_apply.json"
+    // Companion module private path used strictly by the rooted fallback copy command.
+    @SuppressLint("SdCardPath")
     const val MODULE_FALLBACK_PREFS_PATH = "/data/data/$MODULE_PACKAGE/shared_prefs/module_config.xml"
     const val ACK_TIMEOUT_MS = 5_000L
 
+    @SuppressLint("SdCardPath")
     fun buildRootCopyCommand(sourceAbsolutePath: String): String {
         val prefsDir = "/data/data/$MODULE_PACKAGE/shared_prefs"
         return buildString {
