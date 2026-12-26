@@ -3,6 +3,7 @@ package com.mbios.line.data.storage
 import android.content.Context
 import android.content.SharedPreferences
 import com.mbios.line.contract.ConfigMigration
+import com.mbios.line.contract.MigrationResult
 import com.mbios.line.contract.SupportedLocale
 import com.mbios.line.contract.ThemeMode
 import com.mbios.line.contract.WpiosConfig
@@ -81,18 +82,14 @@ class ControllerPreferences(context: Context) {
 
     fun loadLastVerifiedConfig(): WpiosConfig {
         val raw = prefs.getString(KEY_LAST_VERIFIED_CONFIG, null) ?: return WpiosConfig.default()
-        return runCatching {
-            ConfigMigration.strictJson.decodeFromString(WpiosConfig.serializer(), raw)
-                .takeIf { it.validate().isEmpty() }
-                ?: WpiosConfig.default()
-        }.getOrDefault(WpiosConfig.default())
+        return when (val migrated = ConfigMigration.migrateFromJson(raw)) {
+            is MigrationResult.Success -> migrated.config.takeIf { it.validate().isEmpty() } ?: WpiosConfig.default()
+            is MigrationResult.Failure -> WpiosConfig.default()
+        }
     }
 
     fun saveLastVerifiedConfig(config: WpiosConfig) {
-        val encoded = ConfigMigration.strictJson.encodeToString(
-            WpiosConfig.serializer(),
-            config.canonicalized(),
-        )
+        val encoded = ConfigMigration.encodeCanonical(config)
         prefs.edit().putString(KEY_LAST_VERIFIED_CONFIG, encoded).apply()
     }
 

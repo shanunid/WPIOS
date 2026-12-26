@@ -25,6 +25,9 @@ object ConfigMigration {
         explicitNulls = false
     }
 
+    fun encodeCanonical(config: WpiosConfig): String =
+        strictJson.encodeToString(WpiosConfig.serializer(), config.canonicalized())
+
     fun migrateFromJson(rawJson: String): MigrationResult {
         if (rawJson.encodeToByteArray().size > ConfigSnapshotContract.MAX_SNAPSHOT_BYTES) {
             return MigrationResult.Failure(
