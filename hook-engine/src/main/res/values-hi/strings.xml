@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpios_app_name">WPIOS</string>
+    <string name="wpios_badge_edited">संपादित</string>
+    <string name="wpios_badge_revoked_preserved">भेजने वाले ने हटाया (स्थानीय रूप से सुरक्षित)</string>
+    <string name="wpios_status_active">सक्रिय</string>
+    <string name="wpios_status_missing">निष्क्रिय (एंकर नहीं मिला)</string>
+    <string name="wpios_status_degraded">कमज़ोर (गोपनीयता चेतावनी देखें)</string>
+    <string name="wpios_status_failed">विफल</string>
+    <string name="wpios_status_unverified">RE सत्यापन लंबित</string>
+    <string name="wpios_status_safe_mode">सुरक्षित मोड सक्रिय</string>
+    <string name="wpios_preview_blocked_locked">लॉक होने पर पूर्वावलोकन उपलब्ध नहीं है</string>
+    <string name="wpios_disclaimer_antiban">रनटाइम हुकिंग में खाता प्रतिबंध का जोखिम है। कोई भी मॉड्यूल पूर्ण सुरक्षा की गारंटी नहीं देता।</string>
+    <string name="wpios_disclaimer_forward">आधिकारिक WhatsApp सर्वर फ़ॉरवर्ड को 5 चैट (अधिक फ़ॉरवर्ड के लिए 1 समूह) तक सीमित करता है।</string>
+    <string name="wpios_disclaimer_status_duration">आधिकारिक WhatsApp स्टेटस वीडियो सीमा 90 सेकंड है; लंबे वीडियो के लिए स्थानीय विभाजन आवश्यक है।</string>
+    <string name="wpios_disclaimer_avatar_search">वेब खोज एक बाहरी HTTPS ब्राउज़र खोलती है और आपकी खोज इस ऐप से बाहर भेजती है।</string>
+    <string name="wpios_disclaimer_aeroplane">नेटिव हुक सत्यापित होने तक स्थानीय JVM अवरोध Cronet या नेटिव सॉकेट को कवर नहीं कर सकता।</string>
+    <string name="wpios_disclaimer_last_seen">लास्ट सीन फ़्रीज़ करने पर WhatsApp सर्वर दूसरों का लास्ट सीन छिपा सकता है।</string>
+    <string name="wpios_action_retry">पुनः प्रयास करें</string>
+    <string name="wpios_action_cancel">रद्द करें</string>
+    <string name="wpios_action_confirm">पुष्टि करें</string>
+
+    <plurals name="wpios_scheduled_count">
+        <item quantity="one">%1$d निर्धारित संदेश</item>
+        <item quantity="other">%1$d निर्धारित संदेश</item>
+    </plurals>
+    <plurals name="wpios_split_segments_count">
+        <item quantity="one">%1$d स्टेटस भाग</item>
+        <item quantity="other">%1$d स्टेटस भाग</item>
+    </plurals>
+    <plurals name="wpios_archived_events_count">
+        <item quantity="one">%1$d संग्रहीत आइटम</item>
+        <item quantity="other">%1$d संग्रहीत आइटम</item>
+    </plurals>
+</resources>

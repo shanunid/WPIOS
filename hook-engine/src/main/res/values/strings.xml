@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpios_app_name">WPIOS</string>
+    <string name="wpios_badge_edited">Edited</string>
+    <string name="wpios_badge_revoked_preserved">Deleted by sender (kept locally)</string>
+    <string name="wpios_status_active">Active</string>
+    <string name="wpios_status_missing">Disabled (anchor missing)</string>
+    <string name="wpios_status_degraded">Degraded (check privacy alert)</string>
+    <string name="wpios_status_failed">Failed</string>
+    <string name="wpios_status_unverified">Pending RE verification</string>
+    <string name="wpios_status_safe_mode">Safe mode active</string>
+    <string name="wpios_preview_blocked_locked">Preview unavailable while locked</string>
+    <string name="wpios_disclaimer_antiban">Runtime hooking carries account ban risk. No module can guarantee ban immunity.</string>
+    <string name="wpios_disclaimer_forward">Official WhatsApp server caps forwarding to 5 chats (1 group for frequently forwarded).</string>
+    <string name="wpios_disclaimer_status_duration">Official WhatsApp status video limit is 90 seconds; longer clips require local splitting.</string>
+    <string name="wpios_disclaimer_avatar_search">Web search opens an external HTTPS browser and sends your query outside this app.</string>
+    <string name="wpios_disclaimer_aeroplane">Local JVM blocking may not cover Cronet or native sockets until native hooks are verified.</string>
+    <string name="wpios_disclaimer_last_seen">Freezing Last Seen may cause WhatsApp servers to hide others\' Last Seen.</string>
+    <string name="wpios_action_retry">Retry</string>
+    <string name="wpios_action_cancel">Cancel</string>
+    <string name="wpios_action_confirm">Confirm</string>
+
+    <plurals name="wpios_scheduled_count">
+        <item quantity="one">%1$d scheduled message</item>
+        <item quantity="other">%1$d scheduled messages</item>
+    </plurals>
+    <plurals name="wpios_split_segments_count">
+        <item quantity="one">%1$d status segment</item>
+        <item quantity="other">%1$d status segments</item>
+    </plurals>
+    <plurals name="wpios_archived_events_count">
+        <item quantity="one">%1$d archived item</item>
+        <item quantity="other">%1$d archived items</item>
+    </plurals>
+</resources>

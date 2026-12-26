@@ -1,31 +1,35 @@
-# Build outputs
-*.apk
-*.aab
-*.dex
-*.class
-build/
-.gradle/
+# Secrets & signing material (never commit)
+.env
+.env.*
 local.properties
-
-# Keystores and signing secrets — NEVER commit
+keystore.properties
 *.jks
 *.keystore
 *.p12
 *.pfx
-*.pem
-*.key
-keystore.properties
-.env
-.env.*
+google-services.json
 
-# IDE / OS
-.idea/
-*.iml
-.DS_Store
-Thumbs.db
+# Read-only local reference artifacts (root-anchored so module src/ dirs are never ignored on Windows)
+/SRC/
+
+# Build & Gradle caches
+.gradle/
+build/
+*/build/
 captures/
 .externalNativeBuild/
 .cxx/
 
-# Local source APKs at repo root (do not ignore app/src/)
-/SRC/
+# Binary artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

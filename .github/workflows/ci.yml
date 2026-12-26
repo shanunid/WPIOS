@@ -1,113 +1,206 @@
-name: CI
+name: WPIOS CI
 
 on:
   push:
-    branches: [ main ]
+    branches: ["main", "greenfield/**"]
   pull_request:
+    branches: ["main", "greenfield/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  qa:
-    name: Lint and Unit Tests
+  verify:
+    name: Build, Test, Lint, R8 Release & Security Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android 17 (API 37) platform and build-tools
+      - name: Setup Android SDK 37
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -f "$SDK_DIR/platforms/android-37/android.jar" ]; then
-            rm -rf "$SDK_DIR/platforms/android-37"
-            cp -a "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
-            sed -i 's/platforms;android-37\.0/platforms;android-37/g; s|<api-level>37\.0</api-level>|<api-level>37</api-level>|g' "$SDK_DIR/platforms/android-37/package.xml"
-            if [ -f "$SDK_DIR/platforms/android-37/source.properties" ]; then
-              sed -i 's/AndroidVersion\.ApiLevel=37\.0/AndroidVersion.ApiLevel=37/g' "$SDK_DIR/platforms/android-37/source.properties"
-            fi
-          fi
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0"
 
-      - name: Set up Gradle
+      - name: Setup Gradle 9.1.0
         uses: gradle/actions/setup-gradle@v6
-
-      - name: Run lint and unit tests
-        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Print full lint report on failure
-        if: failure()
-        run: |
-          if [ -f app/build/reports/lint-results-debug.txt ]; then
-            cat app/build/reports/lint-results-debug.txt
-          elif [ -f app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt ]; then
-            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
-          else
-            find app/build -name '*lint*txt' -exec echo '=== {} ===' \; -exec cat {} \; || true
-          fi
-
-      - name: Upload lint and test reports on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
         with:
-          name: qa-failure-reports
+          gradle-version: "9.1.0"
+
+      - name: Static security, secret hygiene, locale & parity scan
+        run: |
+          set -euo pipefail
+          # Reject tracked secret or reference artifacts
+          BAD_FILES=$(git ls-files | grep -E '(^|/)\.env($|\.)|local\.properties$|keystore\.properties$|\.(jks|keystore|p12|pfx)$|google-services\.json$|^SRC/' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "ERROR: Forbidden files tracked in git:"
+            echo "$BAD_FILES"
+            exit 1
+          fi
+          # Reject dangerous patterns across all 5 modules (main + debug/release variants)
+          if grep -rnE 'cleartextTrafficPermitted[[:space:]]*=[[:space:]]*"true"|usesCleartextTraffic[[:space:]]*=[[:space:]]*"true"|DexClassLoader|InMemoryDexClassLoader|PathClassLoader|SetStatic[A-Za-z]*Field|X509TrustManager|ALLOW_ALL_HOSTNAME_VERIFIER|HostnameVerifier|PendingIntent\.|Runtime\.getRuntime|ProcessBuilder|SMS_RECEIVED_ACTION|READ_SMS|READ_CALL_LOG|QUERY_ALL_PACKAGES|android\.os\.MessageQueue|android:allowBackup="true"|android:resizeableActivity="false"|android:screenOrientation=|firebase|crashlytics|amplitude|mixpanel|appsflyer|adjust\.sdk|sentry\.io' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Forbidden security, telemetry, or Android 17 pattern detected."
+            exit 1
+          fi
+          # Keep BackupRulesVerifier host-JVM only (never called from Android app/hook/theme/core runtime)
+          if grep -rnE '\bBackupRulesVerifier\b' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: BackupRulesVerifier must stay host-JVM test only (do not invoke on Android Harmony)."
+            exit 1
+          fi
+          if grep -rnE '\bBackupRulesVerifier\.' automation/src/main; then
+            echo "ERROR: BackupRulesVerifier must not be invoked inside automation/src/main."
+            exit 1
+          fi
+          # Reject raw su -c shell interpolation
+          if grep -rnE '\bsu[[:space:]]+-c\b' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Raw 'su -c' shell invocation detected."
+            exit 1
+          fi
+          # Ensure no INTERNET permission leaks into manifests while remote theme catalog is disabled
+          if grep -rnE 'android\.permission\.INTERNET' \
+            hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Unexpected INTERNET permission found while remote theme catalog is disabled."
+            exit 1
+          fi
+          # Ensure debug onboarding bypass cannot exist in release source set (typed or untyped)
+          if grep -rnE 'isAvailable[^=]*=[[:space:]]*true|get\(\)[[:space:]]*=[[:space:]]*true|canBypassOnboarding.*true' app/src/release; then
+            echo "ERROR: Release source set must never enable DebugOnboardingBypass."
+            exit 1
+          fi
+          # Verify META-INF/xposed invariants, 5-locale XML + format-specifier parity, and Arabic 6-form plurals
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          meta_dir = Path("app/src/main/resources/META-INF/xposed")
+          prop_map = dict(
+              line.split("=", 1)
+              for line in (meta_dir / "module.prop").read_text(encoding="utf-8").splitlines()
+              if "=" in line and not line.strip().startswith("#")
+          )
+          assert prop_map.get("minApiVersion") == "102", f"Bad minApiVersion: {prop_map}"
+          assert prop_map.get("targetApiVersion") == "102", f"Bad targetApiVersion: {prop_map}"
+          assert prop_map.get("autoHotReload") == "false", f"autoHotReload must stay false: {prop_map}"
+          assert prop_map.get("exceptionMode") == "protective", f"Bad exceptionMode: {prop_map}"
+          scopes = [l.strip() for l in (meta_dir / "scope.list").read_text(encoding="utf-8").splitlines() if l.strip()]
+          assert scopes == ["com.whatsapp"], f"scope.list must contain com.whatsapp only: {scopes}"
+          inits = [l.strip() for l in (meta_dir / "java_init.list").read_text(encoding="utf-8").splitlines() if l.strip()]
+          assert inits == ["com.mbios.line.hook.WpiosXposedEntry"], f"Unexpected java_init.list: {inits}"
+
+          req_ar = {"zero", "one", "two", "few", "many", "other"}
+          fmt_re = re.compile(r"%\d+\$[sd]")
+          apos_re = re.compile(r"(?<!\\)'")
+          for mod in ("hook-engine", "app"):
+              res_dir = Path(mod) / "src" / "main" / "res"
+              base_root = ET.parse(res_dir / "values" / "strings.xml").getroot()
+              base_s = {
+                  e.attrib["name"]: (e.text or "")
+                  for e in base_root.findall("string")
+                  if e.attrib.get("translatable") != "false"
+              }
+              for k, txt in base_s.items():
+                  assert not apos_re.search(txt), f"{mod}/values/{k} has unescaped apostrophe"
+              base_p = {e.attrib["name"] for e in base_root.findall("plurals")}
+              for loc in ("values-in", "values-es", "values-hi", "values-ar"):
+                  root = ET.parse(res_dir / loc / "strings.xml").getroot()
+                  loc_s = {}
+                  for e in root.findall("string"):
+                      assert e.attrib.get("translatable") != "false", f"{mod}/{loc}/{e.attrib['name']} marked translatable=false"
+                      loc_s[e.attrib["name"]] = e.text or ""
+                  loc_p = {e.attrib["name"] for e in root.findall("plurals")}
+                  assert set(base_s) == set(loc_s), f"{mod}/{loc} string mismatch: missing={set(base_s) - set(loc_s)} extra={set(loc_s) - set(base_s)}"
+                  for k, base_txt in base_s.items():
+                      assert not apos_re.search(loc_s[k]), f"{mod}/{loc}/{k} has unescaped apostrophe"
+                      assert set(fmt_re.findall(base_txt)) == set(fmt_re.findall(loc_s[k])), f"{mod}/{loc}/{k} format specifier mismatch"
+                  assert base_p == loc_p, f"{mod}/{loc} plural mismatch: missing={base_p - loc_p} extra={loc_p - base_p}"
+                  if loc == "values-ar":
+                      for pl in root.findall("plurals"):
+                          qtys = {i.attrib["quantity"] for i in pl.findall("item")}
+                          assert qtys == req_ar, f"{mod}/values-ar plural {pl.attrib['name']} missing forms: {req_ar - qtys}"
+          locales_cfg = ET.parse("app/src/main/res/xml/locales_config.xml").getroot()
+          tags = {e.attrib["{http://schemas.android.com/apk/res/android}name"] for e in locales_cfg}
+          assert tags == {"id", "en", "es", "hi", "ar"}, f"Unexpected locales_config.xml tags: {tags}"
+          print("META-INF/xposed invariants, locale parity, format specifiers & Arabic 6-form plurals passed.")
+          PY
+
+      - name: Verify :hook-engine isolation, all 5 module unit tests, lint, debug & unsigned R8 release build
+        run: |
+          gradle --no-daemon --stacktrace \
+            :hook-engine:verifyHookEnginePurity \
+            :core-contract:test \
+            :hook-engine:testDebugUnitTest \
+            :theme-catalog:testDebugUnitTest \
+            :automation:testDebugUnitTest \
+            :app:testDebugUnitTest \
+            :hook-engine:lintDebug \
+            :theme-catalog:lintDebug \
+            :automation:lintDebug \
+            :app:lintDebug \
+            :app:assembleDebug \
+            :app:assembleRelease
+
+      - name: Report APK sizes, 16 KB ELF alignment (if native .so exists), and SHA-256 checksums
+        run: |
+          set -euo pipefail
+          ls -lh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+          python3 - <<'PY'
+          import struct, zipfile
+          from pathlib import Path
+
+          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk")) + list(Path("app/build/outputs/apk/release").glob("*.apk"))
+          so_checked = 0
+          for apk in apks:
+              with zipfile.ZipFile(apk) as zf:
+                  for name in zf.namelist():
+                      if not name.endswith(".so"):
+                          continue
+                      data = zf.read(name)
+                      if data[:4] != b"\x7fELF":
+                          continue
+                      so_checked += 1
+                      ei_class = data[4]
+                      endian = "<" if data[5] == 1 else ">"
+                      if ei_class == 2:
+                          e_phoff = struct.unpack_from(endian + "Q", data, 32)[0]
+                          e_phentsize, e_phnum = struct.unpack_from(endian + "HH", data, 54)
+                          for i in range(e_phnum):
+                              off = e_phoff + i * e_phentsize
+                              p_type = struct.unpack_from(endian + "I", data, off)[0]
+                              p_align = struct.unpack_from(endian + "Q", data, off + 48)[0]
+                              if p_type == 1:
+                                  assert p_align >= 16384 and (p_align % 16384 == 0), f"{apk}!{name} PT_LOAD p_align={p_align} < 16384"
+          print(f"16 KB ELF alignment check passed (native .so entries inspected: {so_checked}).")
+          PY
+          sha256sum app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk > app/build/outputs/apk/SHA256SUMS.txt
+          cat app/build/outputs/apk/SHA256SUMS.txt
+
+      - name: Upload CI APK artifacts (unsigned release for R8 verification only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpios-ci-apks
+          retention-days: 14
           path: |
-            app/build/reports/lint-results-debug.*
-            app/build/reports/tests/**
-          if-no-files-found: ignore
-
-  build-debug:
-    name: Build Debug APK
-    runs-on: ubuntu-latest
-    needs: qa
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android 17 (API 37) platform and build-tools
-        run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -f "$SDK_DIR/platforms/android-37/android.jar" ]; then
-            rm -rf "$SDK_DIR/platforms/android-37"
-            cp -a "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
-            sed -i 's/platforms;android-37\.0/platforms;android-37/g; s|<api-level>37\.0</api-level>|<api-level>37</api-level>|g' "$SDK_DIR/platforms/android-37/package.xml"
-            if [ -f "$SDK_DIR/platforms/android-37/source.properties" ]; then
-              sed -i 's/AndroidVersion\.ApiLevel=37\.0/AndroidVersion.ApiLevel=37/g' "$SDK_DIR/platforms/android-37/source.properties"
-            fi
-          fi
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
-
-      - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/SHA256SUMS.txt
+            app/build/reports/lint-results-debug.html

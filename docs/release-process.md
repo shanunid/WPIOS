@@ -1,45 +1,61 @@
-# Release Process
+# WPIOS Release Process (`docs/release-process.md`)
 
-## Role Separation (CI/CD)
+- **Package:** `com.mbios.line` (debug: `com.mbios.line.debug`)
+- **Build & Signing Path:** Full GitHub Actions CI ([`.github/workflows/release.yml`](../.github/workflows/release.yml)). Never commit keystores, `keystore.properties`, `.env*`, or `SRC/` artifacts.
 
-The GitHub Actions pipeline mirrors the strict job-isolation pattern:
-- `.github/workflows/ci.yml`: runs on `main` pushes and pull requests with zero signing secrets and no publish token. Jobs: `qa` (`lintDebug` + `testDebugUnitTest`) and `build-debug` (`assembleDebug` + upload `debug-apk`).
-- `.github/workflows/release.yml`: triggered on tag `v*` or `workflow_dispatch` (`version`, `channel: stable|beta`).
-  - `build` job: `permissions: contents: read`. Holds only signing secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`). Restores keystore under `umask 077`, builds release APK, zipaligns, signs v1+v2+v3 with `apksigner`, verifies with `apksigner verify --verbose`, uploads `release-apk` artifact, wipes signing material (`if: always()`).
-  - `publish` job: `permissions: contents: write`. Runs zero Gradle or repo scripts. Downloads `release-apk`, verifies file presence/non-zero size, publishes via `softprops/action-gh-release@v3` using `RELEASE_PUSH_TOKEN`.
+## 1. Release Keystore Generation (Run Offline by Maintainer)
 
-## Required Repository Secrets
-
-| Secret | Used In | Purpose |
-|---|---|---|
-| `RELEASE_KEYSTORE_BASE64` | `release.yml` (`build`) | Base64-encoded release `.jks` keystore |
-| `RELEASE_STORE_PASSWORD` | `release.yml` (`build`) | Keystore password |
-| `RELEASE_KEY_ALIAS` | `release.yml` (`build`) | Signing key alias |
-| `RELEASE_KEY_PASSWORD` | `release.yml` (`build`) | Signing key password |
-| `RELEASE_PUSH_TOKEN` | `release.yml` (`publish`) | Token for creating GitHub Releases |
-
-Never commit `*.jks`, `*.keystore`, or `keystore.properties`. Verify with:
+Generate a dedicated PKCS12 keystore **outside** the repository folder and store a secure offline backup:
 
 ```bash
-git log --all -- '*.jks' 'keystore.properties'
+keytool -genkeypair -v \
+  -storetype PKCS12 \
+  -keystore ~/keys/wpios-release.jks \
+  -alias wpios-release \
+  -keyalg RSA \
+  -keysize 4096 \
+  -validity 3650
 ```
 
-## Cutting a Release
+Encode to base64 without line wraps for GitHub Actions secret storage (`RELEASE_KEYSTORE_BASE64`):
 
-1. Confirm `gradle/wrapper/gradle-wrapper.jar` is committed (`Gradle 8.9`).
-2. Bump `versionName` and `versionCode` in `app/build.gradle.kts`.
-3. Update `CHANGELOG.md`.
-4. Commit cleanly, tag `vX.Y.Z`, and push the tag (or trigger `workflow_dispatch` with `version` and `channel`).
-5. Wait for `release.yml` `build` and `publish` jobs to finish.
+```bash
+base64 -w 0 ~/keys/wpios-release.jks
+```
 
-## Verification Checklist
+## 2. GitHub Repository Secrets (Names Only)
 
-- Download `mbios-line-controller-release.apk` and `SHA256SUMS.txt` from the GitHub Release.
-- Verify checksum (`sha256sum -c SHA256SUMS.txt`).
-- Verify APK signatures:
-  ```bash
-  apksigner verify --verbose mbios-line-controller-release.apk
-  ```
-  Confirm v1, v2, and v3 signatures are all `true`.
-- Confirm installation and target-version matching against `com.whatsamb` (`2.26.42.74`).
-- If a release is broken: yank the GitHub Release, revert the commit, and re-tag with an incremented patch version (`vX.Y.(Z+1)`). Never overwrite an existing tag.
+Configure under **Settings -> Secrets and variables -> Actions**:
+- `RELEASE_KEYSTORE_BASE64` — base64-encoded keystore binary
+- `RELEASE_KEYSTORE_PASSWORD` — keystore password
+- `RELEASE_KEY_ALIAS` — key alias (e.g. `wpios-release`)
+- `RELEASE_KEY_PASSWORD` — private key password
+
+`release.yml` writes the decoded keystore strictly into `${RUNNER_TEMP}/wpios-release.jks` and deletes it inside an `if: always()` cleanup step.
+
+## 3. Release Workflow
+
+1. Confirm **Gate A** is green on `ci.yml` (`verifyHookEnginePurity`, all 5 module unit tests, all 4 Android module lint checks with `MissingTranslation` as error, `assembleDebug`, and unsigned R8 `assembleRelease`).
+2. Confirm no secrets, `SRC/`, or unverified obfuscated WhatsApp symbols are tracked in git.
+3. Bump `versionCode` and `versionName` in `app/build.gradle.kts` (`defaultConfig`).
+4. Push a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) **only after explicit user approval**.
+5. `release.yml` runs the full verification gate, builds the signed R8-minified APK (`minifyEnabled = true`, `isShrinkResources = true`), verifies signatures with `apksigner verify --verbose`, computes `SHA256SUMS.txt`, uploads artifacts, and creates a **draft** GitHub Release.
+6. Complete **Gate B** checklist in [`docs/testing.md`](testing.md) on rooted Android `17` (`com.whatsapp` `2.27.1.71`, secondary account) before publishing the draft release.
+
+## 4. Checksum Verification (End Users & Reviewers)
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+## 5. Emergency Rollback & Safe-Mode Policy
+
+- `META-INF/xposed/module.prop` ships with `autoHotReload=false` and `exceptionMode=protective`.
+- `BootLoopGuard` automatically latches safe mode after `>= 3` hook crashes within `30s`, disabling non-core hooks without deleting WhatsApp data.
+- `TargetVersion` fails closed across all hooks on any `com.whatsapp` `versionName`, `longVersionCode`, or API-epoch certificate mismatch.
+- Never install both `com.mbios.line` and `com.mbios.line.debug` in Xposed scope simultaneously.
+- To roll back immediately: toggle Master Switch OFF in controller (or disable module in Vector/LSPosed) and force-stop `com.whatsapp`.
+
+## 6. Deferred Features Notice
+
+- Remote theme catalog server (`server-contract/`) remains **disabled / deferred**. Do not populate `[THEME_CATALOG_BASE_URL]`, `[CATALOG_SIGNING_PUBKEY_ED25519]`, or add `INTERNET` permission without explicit approval and completing CT/Ed25519/SSRF implementation + review.

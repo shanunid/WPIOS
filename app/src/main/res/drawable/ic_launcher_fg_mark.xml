@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean original geometric chat-shield monogram -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24c16.57,0 30,11.64 30,26s-13.43,26 -30,26c-4.2,0 -8.2,-0.75 -11.83,-2.1L30,80l3.78,-11.08C27.64,64.15 24,57.44 24,50C24,35.64 37.43,24 54,24z" />
+    <path
+        android:fillColor="#FF0A84FF"
+        android:pathData="M43,43h22v4H43zM43,51h16v4H43zM43,59h10v4H43z" />
+</vector>

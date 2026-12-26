@@ -1,89 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-
-    <permission
-        android:name="com.mbios.line.permission.READ_MODULE_CONFIG"
-        android:protectionLevel="signature" />
-    <permission
-        android:name="com.mbios.line.permission.WRITE_MODULE_CONFIG"
-        android:protectionLevel="signature" />
-
-    <uses-permission android:name="com.mbios.line.permission.READ_MODULE_CONFIG" />
-    <uses-permission android:name="com.mbios.line.permission.WRITE_MODULE_CONFIG" />
-
-    <!-- Business package com.whatsapp.w4b intentionally omitted while single-target mode is active. -->
+    <!-- Remote theme catalog server is disabled: zero network permissions declared. -->
+    <!-- Only single-package visibility for official target verification. -->
     <queries>
         <package android:name="com.whatsapp" />
-        <package android:name="com.whatsamb" />
-        <package android:name="com.mbios.line.module" />
-        <package android:name="org.matrix.vector.manager" />
-        <package android:name="org.lsposed.manager" />
+        <package android:name="com.mbios.line" />
+        <package android:name="com.mbios.line.debug" />
     </queries>
 
     <application
-        android:name=".ControllerApp"
+        android:name=".WpiosApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:description="@string/xposed_description"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_default"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_default"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WPIOSController"
-        tools:targetApi="33">
+        android:theme="@style/Theme.Wpios">
 
+        <!--
+            Adaptive Android 17 controller activity: no locked orientation and no
+            resizeableActivity="false". Edge-to-edge and predictive back enabled.
+        -->
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!--
+            Launcher activity-alias set matching LauncherAliasGuard.KNOWN_ALIASES.
+            Invariant: always keep >= 1 alias enabled (LauncherAliasSwitcher enables
+            the target alias BEFORE disabling others).
+        -->
+        <activity-alias
+            android:name="com.mbios.line.LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_default"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_default"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
-        <!-- Signature-protected ContentProvider for local/companion verification & fallback queries -->
-        <provider
-            android:name=".data.channel.ConfigProvider"
-            android:authorities="${applicationId}.config"
+        <activity-alias
+            android:name="com.mbios.line.LauncherDark"
+            android:enabled="false"
             android:exported="true"
-            android:readPermission="com.mbios.line.permission.READ_MODULE_CONFIG"
-            android:writePermission="com.mbios.line.permission.WRITE_MODULE_CONFIG" />
+            android:icon="@mipmap/ic_launcher_dark"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-
-        <receiver
-            android:name=".data.channel.ModuleStateReceiver"
+        <activity-alias
+            android:name="com.mbios.line.LauncherMinimal"
+            android:enabled="false"
             android:exported="true"
-            android:permission="com.mbios.line.permission.WRITE_MODULE_CONFIG">
+            android:icon="@mipmap/ic_launcher_minimal"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_minimal"
+            android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="com.mbios.line.action.MODULE_STATE" />
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </receiver>
+        </activity-alias>
 
-        <receiver
-            android:name=".data.boot.BootReceiver"
-            android:exported="true">
+        <activity-alias
+            android:name="com.mbios.line.LauncherClassic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_classic"
+            android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </receiver>
+        </activity-alias>
+
+        <!--
+            Cross-UID back-channel provider for ConfigAckPayload.
+            Exported so com.whatsapp can invoke report_ack; strictly gated in code by
+            calling UID -> com.whatsapp, TargetVersion API-epoch cert SHA-256 verification,
+            bounded payload size, nonce replay cache, and constant-time hash matching.
+            Note: Android 11+ target-side visibility must be device-verified (Gate B).
+        -->
+        <provider
+            android:name=".data.ipc.ConfigAckProvider"
+            android:authorities="${applicationId}.ack"
+            android:directBootAware="false"
+            android:exported="true" />
     </application>
-
 </manifest>

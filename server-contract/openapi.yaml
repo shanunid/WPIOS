@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: WPIOS Remote Theme Catalog API (DEFERRED / DISABLED)
+  version: 0.1.0-deferred
+  description: |
+    DOCUMENTATION-ONLY DEFERRED CONTRACT.
+    Remote theme catalog fetching is DISABLED in this WPIOS release
+    (`ThemeManifestContract.REMOTE_CATALOG_ENABLED = false`).
+    Do NOT bind a live endpoint, do NOT add `INTERNET` permission for theme catalog,
+    and do NOT ship an active HTTP client in `:theme-catalog` until explicitly approved.
+
+    Activation prerequisites:
+    1. Replace `[THEME_CATALOG_BASE_URL]` with an HTTPS-only origin (port 443, CT-compliant cert).
+    2. Pin `[CATALOG_SIGNING_PUBKEY_ED25519]` (raw 32-byte Ed25519 public key, zero TOFU).
+    3. Satisfy every invariant in `server-contract/signing-spec.md`.
+servers:
+  - url: "[THEME_CATALOG_BASE_URL]"
+    description: Placeholder only (HTTPS port 443, non-private DNS-validated host).
+paths:
+  /v1/catalog/index.json:
+    get:
+      summary: Fetch signed theme catalog index (DEFERRED)
+      operationId: getCatalogIndex
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque keyset cursor returned by previous page (`nextCursor`).
+          schema:
+            type: string
+            maxLength: 256
+        - name: limit
+          in: query
+          required: false
+          description: Maximum items per page (hard-capped at 100).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Signed catalog index payload (must pass Ed25519 + anti-rollback before caching).
+          headers:
+            X-Wpios-Signature-Ed25519:
+              description: Base64url detached Ed25519 signature over domain-separated bytes (see signing-spec.md).
+              schema:
+                type: string
+            X-Wpios-Key-Id:
+              description: Hex fingerprint of the pinned Ed25519 signing key (`[CATALOG_SIGNING_PUBKEY_ED25519]`).
+              schema:
+                type: string
+            Cache-Control:
+              description: Must not bypass `expiresAt` validation.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedCatalogIndex"
+        "429":
+          description: Rate limited.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service unavailable or remote catalog disabled (`THEME_REMOTE_DISABLED`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/themes/{themeId}/versions/{versionCode}/pack.zip:
+    get:
+      summary: Download a signed declarative theme ZIP pack (DEFERRED)
+      operationId: getThemePackZip
+      parameters:
+        - name: themeId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9._-]{0,63}$"
+        - name: versionCode
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: |
+            Declarative ZIP archive (max 16 MiB) containing strictly `manifest.json`
+            and allowlisted static `PNG`/`WebP`/`TTF`/`OTF` assets matching SHA-256 digests.
+          headers:
+            X-Wpios-Signature-Ed25519:
+              schema:
+                type: string
+            X-Wpios-Key-Id:
+              description: Hex fingerprint of the pinned Ed25519 signing key (`[CATALOG_SIGNING_PUBKEY_ED25519]`).
+              schema:
+                type: string
+            X-Wpios-Payload-Sha256:
+              schema:
+                type: string
+                pattern: "^[0-9a-f]{64}$"
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Theme or version not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Remote catalog disabled (`THEME_REMOTE_DISABLED`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    SignedCatalogIndex:
+      type: object
+      additionalProperties: false
+      required:
+        - schemaVersion
+        - catalogVersion
+        - issuedAt
+        - expiresAt
+        - keyId
+        - items
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        catalogVersion:
+          type: integer
+          minimum: 1
+          description: Strictly monotonic anti-rollback counter persisted locally after verification.
+        issuedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: Maximum lifetime 30 days from issuedAt; reject stale catalogs.
+        keyId:
+          type: string
+          pattern: "^[0-9a-f]{16,64}$"
+          description: Must match pinned key ID; NEVER trigger TOFU enrollment.
+        nextCursor:
+          type:
+            - string
+            - "null"
+          maxLength: 256
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/CatalogThemeEntry"
+    CatalogThemeEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+        - versionCode
+        - packSha256
+        - packSizeBytes
+        - minContractVersion
+      properties:
+        id:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9._-]{0,63}$"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        versionCode:
+          type: integer
+          minimum: 1
+        packSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        packSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 16777216
+        minContractVersion:
+          type: integer
+          const: 1
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - THEME_MANIFEST_INVALID
+            - THEME_ASSET_REJECTED
+            - THEME_ZIP_SLIP
+            - THEME_ZIP_BOMB
+            - THEME_SIGNATURE_INVALID
+            - THEME_REMOTE_DISABLED
+            - STORAGE_ERROR
+        message:
+          type: string
+          maxLength: 256

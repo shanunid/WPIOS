@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpios_app_name">WPIOS</string>
+    <string name="wpios_badge_edited">Editado</string>
+    <string name="wpios_badge_revoked_preserved">Eliminado por el remitente (guardado local)</string>
+    <string name="wpios_status_active">Activo</string>
+    <string name="wpios_status_missing">Desactivado (ancla no encontrada)</string>
+    <string name="wpios_status_degraded">Degradado (revisa la alerta de privacidad)</string>
+    <string name="wpios_status_failed">Error</string>
+    <string name="wpios_status_unverified">Pendiente de verificación RE</string>
+    <string name="wpios_status_safe_mode">Modo seguro activo</string>
+    <string name="wpios_preview_blocked_locked">Vista previa no disponible con bloqueo</string>
+    <string name="wpios_disclaimer_antiban">El hooking en ejecución conlleva riesgo de suspensión. Ningún módulo garantiza inmunidad.</string>
+    <string name="wpios_disclaimer_forward">El servidor oficial de WhatsApp limita el reenvío a 5 chats (1 grupo si es muy reenviado).</string>
+    <string name="wpios_disclaimer_status_duration">El límite oficial de video de estado es 90 segundos; los clips más largos requieren división local.</string>
+    <string name="wpios_disclaimer_avatar_search">La búsqueda web abre un navegador HTTPS externo y envía tu consulta fuera de esta app.</string>
+    <string name="wpios_disclaimer_aeroplane">El bloqueo JVM local puede no cubrir Cronet ni sockets nativos hasta verificar hooks nativos.</string>
+    <string name="wpios_disclaimer_last_seen">Congelar la última vez puede hacer que WhatsApp oculte la de otros contactos.</string>
+    <string name="wpios_action_retry">Reintentar</string>
+    <string name="wpios_action_cancel">Cancelar</string>
+    <string name="wpios_action_confirm">Confirmar</string>
+
+    <plurals name="wpios_scheduled_count">
+        <item quantity="one">%1$d mensaje programado</item>
+        <item quantity="other">%1$d mensajes programados</item>
+    </plurals>
+    <plurals name="wpios_split_segments_count">
+        <item quantity="one">%1$d segmento de estado</item>
+        <item quantity="other">%1$d segmentos de estado</item>
+    </plurals>
+    <plurals name="wpios_archived_events_count">
+        <item quantity="one">%1$d elemento archivado</item>
+        <item quantity="other">%1$d elementos archivados</item>
+    </plurals>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpios_app_name">WPIOS</string>
+    <string name="wpios_badge_edited">Diedit</string>
+    <string name="wpios_badge_revoked_preserved">Dihapus pengirim (disimpan lokal)</string>
+    <string name="wpios_status_active">Aktif</string>
+    <string name="wpios_status_missing">Nonaktif (anchor tidak ditemukan)</string>
+    <string name="wpios_status_degraded">Menurun (periksa peringatan privasi)</string>
+    <string name="wpios_status_failed">Gagal</string>
+    <string name="wpios_status_unverified">Menunggu verifikasi RE</string>
+    <string name="wpios_status_safe_mode">Mode aman aktif</string>
+    <string name="wpios_preview_blocked_locked">Pratinjau tidak tersedia saat terkunci</string>
+    <string name="wpios_disclaimer_antiban">Hooking runtime memiliki risiko pemblokiran akun. Tidak ada modul yang menjamin kebal ban.</string>
+    <string name="wpios_disclaimer_forward">Server WhatsApp resmi membatasi penerusan hingga 5 chat (1 grup untuk sering diteruskan).</string>
+    <string name="wpios_disclaimer_status_duration">Batas resmi video status WhatsApp adalah 90 detik; durasi lebih panjang perlu pemotongan lokal.</string>
+    <string name="wpios_disclaimer_avatar_search">Pencarian web membuka browser HTTPS eksternal dan mengirim kata kunci ke luar aplikasi ini.</string>
+    <string name="wpios_disclaimer_aeroplane">Pemblokiran JVM lokal mungkin tidak mencakup Cronet atau soket native sampai hook native terverifikasi.</string>
+    <string name="wpios_disclaimer_last_seen">Membekukan Terakhir Dilihat dapat membuat server WhatsApp menyembunyikan milik orang lain.</string>
+    <string name="wpios_action_retry">Coba lagi</string>
+    <string name="wpios_action_cancel">Batal</string>
+    <string name="wpios_action_confirm">Konfirmasi</string>
+
+    <plurals name="wpios_scheduled_count">
+        <item quantity="other">%1$d pesan terjadwal</item>
+    </plurals>
+    <plurals name="wpios_split_segments_count">
+        <item quantity="other">%1$d segmen status</item>
+    </plurals>
+    <plurals name="wpios_archived_events_count">
+        <item quantity="other">%1$d item arsip</item>
+    </plurals>
+</resources>

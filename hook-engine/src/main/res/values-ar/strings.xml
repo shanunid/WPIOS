@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpios_app_name">WPIOS</string>
+    <string name="wpios_badge_edited">تم التعديل</string>
+    <string name="wpios_badge_revoked_preserved">حُذفت من المرسل (محفوظة محلياً)</string>
+    <string name="wpios_status_active">نشط</string>
+    <string name="wpios_status_missing">معطّل (العنصر غير موجود)</string>
+    <string name="wpios_status_degraded">منخفض (راجع تنبيه الخصوصية)</string>
+    <string name="wpios_status_failed">فشل</string>
+    <string name="wpios_status_unverified">بانتظار التحقق عبر RE</string>
+    <string name="wpios_status_safe_mode">الوضع الآمن نشط</string>
+    <string name="wpios_preview_blocked_locked">المعاينة غير متاحة أثناء القفل</string>
+    <string name="wpios_disclaimer_antiban">التعديل أثناء التشغيل يحمل خطر حظر الحساب. لا يمكن لأي وحدة ضمان الحماية الكاملة.</string>
+    <string name="wpios_disclaimer_forward">يُقيّد خادم WhatsApp الرسمي إعادة التوجيه إلى 5 محادثات (مجموعة واحدة للمُعاد توجيهه بكثرة).</string>
+    <string name="wpios_disclaimer_status_duration">الحد الرسمي لفيديو الحالة هو 90 ثانية؛ المقاطع الأطول تتطلب التقسيم المحلي.</string>
+    <string name="wpios_disclaimer_avatar_search">يفتح البحث على الويب متصفح HTTPS خارجياً ويرسل استعلامك خارج هذا التطبيق.</string>
+    <string name="wpios_disclaimer_aeroplane">قد لا يشمل الحظر المحلي على مستوى JVM مكتبة Cronet أو المقابس الأصلية حتى يتم التحقق منها.</string>
+    <string name="wpios_disclaimer_last_seen">تجميد آخر ظهور قد يدفع خوادم WhatsApp لإخفاء آخر ظهور للآخرين.</string>
+    <string name="wpios_action_retry">إعادة المحاولة</string>
+    <string name="wpios_action_cancel">إلغاء</string>
+    <string name="wpios_action_confirm">تأكيد</string>
+
+    <plurals name="wpios_scheduled_count">
+        <item quantity="zero">لا توجد رسائل مجدولة (%1$d)</item>
+        <item quantity="one">رسالة مجدولة واحدة (%1$d)</item>
+        <item quantity="two">رسالتان مجدولتان (%1$d)</item>
+        <item quantity="few">%1$d رسائل مجدولة</item>
+        <item quantity="many">%1$d رسالة مجدولة</item>
+        <item quantity="other">%1$d رسالة مجدولة</item>
+    </plurals>
+    <plurals name="wpios_split_segments_count">
+        <item quantity="zero">لا توجد مقاطع حالة (%1$d)</item>
+        <item quantity="one">مقطع حالة واحد (%1$d)</item>
+        <item quantity="two">مقطعا حالة (%1$d)</item>
+        <item quantity="few">%1$d مقاطع حالة</item>
+        <item quantity="many">%1$d مقطع حالة</item>
+        <item quantity="other">%1$d مقطع حالة</item>
+    </plurals>
+    <plurals name="wpios_archived_events_count">
+        <item quantity="zero">لا توجد عناصر مؤرشفة (%1$d)</item>
+        <item quantity="one">عنصر مؤرشف واحد (%1$d)</item>
+        <item quantity="two">عنصران مؤرشفان (%1$d)</item>
+        <item quantity="few">%1$d عناصر مؤرشفة</item>
+        <item quantity="many">%1$d عنصراً مؤرشفاً</item>
+        <item quantity="other">%1$d عنصر مؤرشف</item>
+    </plurals>
+</resources>

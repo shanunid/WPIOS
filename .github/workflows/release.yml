@@ -1,4 +1,4 @@
-name: Release
+name: WPIOS Release
 
 on:
   push:
@@ -6,175 +6,238 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
-      version:
-        description: "Release version tag (e.g. v1.0.0)"
-        required: true
-        type: string
-      channel:
-        description: "Release channel"
-        required: true
-        default: stable
-        type: choice
-        options:
-          - stable
-          - beta
+      allow_unsigned_dry_run:
+        description: "Allow unsigned release dry-run when signing secrets are absent"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Build and Sign Release APK
+  release:
+    name: Verify, Build Release APK & Checksums
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: read
-    outputs:
-      tag_name: ${{ steps.meta.outputs.tag_name }}
-      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      contents: write
+
     steps:
-      - name: Resolve release metadata
-        id: meta
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_CHANNEL: ${{ inputs.channel }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          if [ -n "$INPUT_VERSION" ]; then
-            TAG="$INPUT_VERSION"
-          else
-            TAG="$REF_NAME"
-          fi
-          case "$TAG" in
-            v*) ;;
-            *) TAG="v$TAG" ;;
-          esac
-          if [ "$INPUT_CHANNEL" = "beta" ]; then
-            PRERELEASE="true"
-          else
-            PRERELEASE="false"
-          fi
-          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
-
       - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android 17 (API 37) platform and build-tools
+      - name: Setup Android SDK 37
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -f "$SDK_DIR/platforms/android-37/android.jar" ]; then
-            rm -rf "$SDK_DIR/platforms/android-37"
-            cp -a "$SDK_DIR/platforms/android-37.0" "$SDK_DIR/platforms/android-37"
-            sed -i 's/platforms;android-37\.0/platforms;android-37/g; s|<api-level>37\.0</api-level>|<api-level>37</api-level>|g' "$SDK_DIR/platforms/android-37/package.xml"
-            if [ -f "$SDK_DIR/platforms/android-37/source.properties" ]; then
-              sed -i 's/AndroidVersion\.ApiLevel=37\.0/AndroidVersion.ApiLevel=37/g' "$SDK_DIR/platforms/android-37/source.properties"
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0"
+
+      - name: Setup Gradle 9.1.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.1.0"
+
+      - name: Static security, secret hygiene, xposed metadata & 5-locale parity scan
+        run: |
+          set -euo pipefail
+          BAD_FILES=$(git ls-files | grep -E '(^|/)\.env($|\.)|local\.properties$|keystore\.properties$|\.(jks|keystore|p12|pfx)$|google-services\.json$|^SRC/' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "ERROR: Forbidden files tracked in git:"
+            echo "$BAD_FILES"
+            exit 1
+          fi
+          if grep -rnE 'cleartextTrafficPermitted[[:space:]]*=[[:space:]]*"true"|usesCleartextTraffic[[:space:]]*=[[:space:]]*"true"|DexClassLoader|InMemoryDexClassLoader|PathClassLoader|SetStatic[A-Za-z]*Field|X509TrustManager|ALLOW_ALL_HOSTNAME_VERIFIER|HostnameVerifier|PendingIntent\.|Runtime\.getRuntime|ProcessBuilder|SMS_RECEIVED_ACTION|READ_SMS|READ_CALL_LOG|QUERY_ALL_PACKAGES|android\.os\.MessageQueue|android:allowBackup="true"|android:resizeableActivity="false"|android:screenOrientation=|firebase|crashlytics|amplitude|mixpanel|appsflyer|adjust\.sdk|sentry\.io' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Forbidden security, telemetry, or Android 17 pattern detected."
+            exit 1
+          fi
+          if grep -rnE '\bBackupRulesVerifier\b' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: BackupRulesVerifier must stay host-JVM test only."
+            exit 1
+          fi
+          if grep -rnE '\bBackupRulesVerifier\.' automation/src/main; then
+            echo "ERROR: BackupRulesVerifier must not be invoked inside automation/src/main."
+            exit 1
+          fi
+          if grep -rnE '\bsu[[:space:]]+-c\b' \
+            core-contract/src/main hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Raw 'su -c' shell invocation detected."
+            exit 1
+          fi
+          if grep -rnE 'android\.permission\.INTERNET' \
+            hook-engine/src/main theme-catalog/src/main automation/src/main app/src/main app/src/debug app/src/release; then
+            echo "ERROR: Unexpected INTERNET permission found while remote theme catalog is disabled."
+            exit 1
+          fi
+          if grep -rnE 'isAvailable[^=]*=[[:space:]]*true|get\(\)[[:space:]]*=[[:space:]]*true|canBypassOnboarding.*true' app/src/release; then
+            echo "ERROR: Release source set must never enable DebugOnboardingBypass."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          meta_dir = Path("app/src/main/resources/META-INF/xposed")
+          prop_map = dict(
+              line.split("=", 1)
+              for line in (meta_dir / "module.prop").read_text(encoding="utf-8").splitlines()
+              if "=" in line and not line.strip().startswith("#")
+          )
+          assert prop_map.get("minApiVersion") == "102", f"Bad minApiVersion: {prop_map}"
+          assert prop_map.get("targetApiVersion") == "102", f"Bad targetApiVersion: {prop_map}"
+          assert prop_map.get("autoHotReload") == "false", f"autoHotReload must stay false: {prop_map}"
+          assert prop_map.get("exceptionMode") == "protective", f"Bad exceptionMode: {prop_map}"
+          scopes = [l.strip() for l in (meta_dir / "scope.list").read_text(encoding="utf-8").splitlines() if l.strip()]
+          assert scopes == ["com.whatsapp"], f"scope.list must contain com.whatsapp only: {scopes}"
+          inits = [l.strip() for l in (meta_dir / "java_init.list").read_text(encoding="utf-8").splitlines() if l.strip()]
+          assert inits == ["com.mbios.line.hook.WpiosXposedEntry"], f"Unexpected java_init.list: {inits}"
+
+          req_ar = {"zero", "one", "two", "few", "many", "other"}
+          fmt_re = re.compile(r"%\d+\$[sd]")
+          apos_re = re.compile(r"(?<!\\)'")
+          for mod in ("hook-engine", "app"):
+              res_dir = Path(mod) / "src" / "main" / "res"
+              base_root = ET.parse(res_dir / "values" / "strings.xml").getroot()
+              base_s = {
+                  e.attrib["name"]: (e.text or "")
+                  for e in base_root.findall("string")
+                  if e.attrib.get("translatable") != "false"
+              }
+              for k, txt in base_s.items():
+                  assert not apos_re.search(txt), f"{mod}/values/{k} has unescaped apostrophe"
+              base_p = {e.attrib["name"] for e in base_root.findall("plurals")}
+              for loc in ("values-in", "values-es", "values-hi", "values-ar"):
+                  root = ET.parse(res_dir / loc / "strings.xml").getroot()
+                  loc_s = {}
+                  for e in root.findall("string"):
+                      assert e.attrib.get("translatable") != "false", f"{mod}/{loc}/{e.attrib['name']} marked translatable=false"
+                      loc_s[e.attrib["name"]] = e.text or ""
+                  loc_p = {e.attrib["name"] for e in root.findall("plurals")}
+                  assert set(base_s) == set(loc_s), f"{mod}/{loc} string mismatch"
+                  for k, base_txt in base_s.items():
+                      assert not apos_re.search(loc_s[k]), f"{mod}/{loc}/{k} has unescaped apostrophe"
+                      assert set(fmt_re.findall(base_txt)) == set(fmt_re.findall(loc_s[k])), f"{mod}/{loc}/{k} format specifier mismatch"
+                  assert base_p == loc_p, f"{mod}/{loc} plural mismatch"
+                  if loc == "values-ar":
+                      for pl in root.findall("plurals"):
+                          qtys = {i.attrib["quantity"] for i in pl.findall("item")}
+                          assert qtys == req_ar, f"{mod}/values-ar plural {pl.attrib['name']} missing forms"
+          locales_cfg = ET.parse("app/src/main/res/xml/locales_config.xml").getroot()
+          tags = {e.attrib["{http://schemas.android.com/apk/res/android}name"] for e in locales_cfg}
+          assert tags == {"id", "en", "es", "hi", "ar"}, f"Unexpected locales_config.xml tags: {tags}"
+          print("Release static security, xposed metadata & 5-locale parity scan passed.")
+          PY
+
+      - name: Decode release keystore into ephemeral runner temp dir (if configured)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_B64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            KS_PATH="${RUNNER_TEMP}/wpios-release.jks"
+            printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${KS_PATH}"
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "RELEASE_KEYSTORE_PATH=${KS_PATH}" >> "${GITHUB_ENV}"
+          else
+            if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.allow_unsigned_dry_run }}" != "true" ]; then
+              echo "ERROR: Release signing secrets are required for tagged or signed releases."
+              exit 1
             fi
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "WARNING: Signing secrets absent; building UNSIGNED dry-run release APK for R8 verification."
           fi
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Restore keystore and write keystore.properties
+      - name: Run full verification gate and assembleRelease
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          umask 077
-          test -n "$RELEASE_KEYSTORE_BASE64"
-          test -n "$RELEASE_STORE_PASSWORD"
-          test -n "$RELEASE_KEY_ALIAS"
-          test -n "$RELEASE_KEY_PASSWORD"
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          cat > keystore.properties <<EOF
-          storeFile=$RUNNER_TEMP/release.jks
-          storePassword=$RELEASE_STORE_PASSWORD
-          keyAlias=$RELEASE_KEY_ALIAS
-          keyPassword=$RELEASE_KEY_PASSWORD
-          EOF
+          gradle --no-daemon --stacktrace \
+            :hook-engine:verifyHookEnginePurity \
+            :core-contract:test \
+            :hook-engine:testDebugUnitTest \
+            :theme-catalog:testDebugUnitTest \
+            :automation:testDebugUnitTest \
+            :app:testDebugUnitTest \
+            :hook-engine:lintDebug \
+            :theme-catalog:lintDebug \
+            :automation:lintDebug \
+            :app:lintDebug \
+            :app:assembleRelease
 
-      - name: Assemble release APK
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
-
-      - name: Zipalign, sign (v1+v2+v3), and verify APK
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      - name: Verify 16 KB ELF alignment (if native .so exists) and generate SHA-256 checksums
         run: |
-          BUILD_TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0"
-          RAW_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
-          test -n "$RAW_APK"
+          set -euo pipefail
           mkdir -p dist
-          ALIGNED="$RUNNER_TEMP/app-aligned.apk"
-          SIGNED="dist/mbios-line-controller-release.apk"
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$RUNNER_TEMP/release.jks" \
-            --ks-pass "env:RELEASE_STORE_PASSWORD" \
-            --ks-key-alias "$RELEASE_KEY_ALIAS" \
-            --key-pass "env:RELEASE_KEY_PASSWORD" \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --out "$SIGNED" \
-            "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
-          sha256sum "$SIGNED" > dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/*.apk dist/
+          python3 - <<'PY'
+          import struct, zipfile
+          from pathlib import Path
 
-      - name: Upload release APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-apk
-          path: dist/*
-          if-no-files-found: error
+          so_checked = 0
+          for apk in Path("dist").glob("*.apk"):
+              with zipfile.ZipFile(apk) as zf:
+                  for name in zf.namelist():
+                      if not name.endswith(".so"):
+                          continue
+                      data = zf.read(name)
+                      if data[:4] != b"\x7fELF":
+                          continue
+                      so_checked += 1
+                      if data[4] == 2:
+                          endian = "<" if data[5] == 1 else ">"
+                          e_phoff = struct.unpack_from(endian + "Q", data, 32)[0]
+                          e_phentsize, e_phnum = struct.unpack_from(endian + "HH", data, 54)
+                          for i in range(e_phnum):
+                              off = e_phoff + i * e_phentsize
+                              p_type = struct.unpack_from(endian + "I", data, off)[0]
+                              p_align = struct.unpack_from(endian + "Q", data, off + 48)[0]
+                              if p_type == 1:
+                                  assert p_align >= 16384 and (p_align % 16384 == 0), f"{apk}!{name} PT_LOAD p_align={p_align} < 16384"
+          print(f"16 KB ELF alignment check passed (native .so entries inspected: {so_checked}).")
+          PY
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
 
-      - name: Wipe signing material
+      - name: Verify APK signature (signed releases only)
+        if: steps.keystore.outputs.signed == 'true'
+        run: |
+          set -euo pipefail
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --verbose dist/*.apk
+
+      - name: Clean up ephemeral keystore
         if: always()
-        run: |
-          rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/app-aligned.apk" keystore.properties
+        run: rm -f "${RUNNER_TEMP}/wpios-release.jks"
 
-  publish:
-    name: Publish GitHub Release
-    runs-on: ubuntu-latest
-    needs: build
-    permissions:
-      contents: write
-    steps:
-      - name: Download release APK artifact
-        uses: actions/download-artifact@v8
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: release-apk
-          path: release-dist
+          name: wpios-release-${{ github.ref_name }}
+          retention-days: 30
+          path: dist/*
 
-      - name: Validate release APK artifact
+      - name: Create draft GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
-          TAG_NAME: ${{ needs.build.outputs.tag_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          test -n "$TAG_NAME"
-          APK="release-dist/mbios-line-controller-release.apk"
-          test -s "$APK"
-          ls -lh "$APK"
-
-      - name: Publish release
-        uses: softprops/action-gh-release@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN }}
-        with:
-          tag_name: ${{ needs.build.outputs.tag_name }}
-          name: "WPIOS ${{ needs.build.outputs.tag_name }}"
-          prerelease: ${{ needs.build.outputs.is_prerelease == 'true' }}
-          generate_release_notes: true
-          files: |
-            release-dist/mbios-line-controller-release.apk
-            release-dist/SHA256SUMS.txt
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --draft \
+            --title "WPIOS ${GITHUB_REF_NAME}" \
+            --notes "Built via GitHub Actions CI. Gate B (rooted Android 17 device verification against com.whatsapp 2.27.1.71) must be completed before publishing."

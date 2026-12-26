@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.WPIOSController" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#FF000000</item>
-        <item name="android:statusBarColor">#FF000000</item>
-        <item name="android:navigationBarColor">#FF000000</item>
+    <style name="Theme.Wpios" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wpios_launch_bg_dark</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <color name="wpios_launch_bg_dark">#FF000000</color>
 </resources>
