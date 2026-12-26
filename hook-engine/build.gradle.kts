@@ -5,6 +5,7 @@ import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
@@ -64,10 +65,16 @@ abstract class VerifyHookEnginePurityTask : DefaultTask() {
     abstract val variantName: Property<String>
 
     @get:Input
-    abstract val runtimeRootComponent: Property<ResolvedComponentResult>
+    abstract val runtimeModules: ListProperty<String>
 
     @get:Input
-    abstract val compileRootComponent: Property<ResolvedComponentResult>
+    abstract val runtimeProjects: ListProperty<String>
+
+    @get:Input
+    abstract val compileModules: ListProperty<String>
+
+    @get:Input
+    abstract val compileProjects: ListProperty<String>
 
     @get:InputFiles
     abstract val sourceFiles: ConfigurableFileCollection
@@ -88,22 +95,17 @@ abstract class VerifyHookEnginePurityTask : DefaultTask() {
             "androidx.biometric",
         )
 
-        val runtimeVisited = mutableSetOf<String>()
-        val runtimeModules = mutableListOf<String>()
-        val runtimeProjects = mutableListOf<String>()
-        walkGraph(runtimeRootComponent.get(), runtimeVisited, runtimeModules, runtimeProjects)
+        val rtModules = runtimeModules.get()
+        val rtProjects = runtimeProjects.get()
+        val ctModules = compileModules.get()
+        val ctProjects = compileProjects.get()
 
-        val compileVisited = mutableSetOf<String>()
-        val compileModules = mutableListOf<String>()
-        val compileProjects = mutableListOf<String>()
-        walkGraph(compileRootComponent.get(), compileVisited, compileModules, compileProjects)
-
-        for (path in (runtimeProjects + compileProjects).distinct()) {
+        for (path in (rtProjects + ctProjects).distinct()) {
             if (path !in allowedProjects) {
                 violations += "[${variantName.get()}] Disallowed project dependency in :hook-engine: $path"
             }
         }
-        for (coord in runtimeModules) {
+        for (coord in rtModules) {
             if (coord.startsWith("io.github.libxposed:api:")) {
                 violations += "[${variantName.get()}] io.github.libxposed:api MUST be compileOnly, never runtime/implementation: $coord"
             }
@@ -111,7 +113,7 @@ abstract class VerifyHookEnginePurityTask : DefaultTask() {
                 violations += "[${variantName.get()}] Forbidden runtime dependency in :hook-engine: $coord"
             }
         }
-        for (coord in compileModules) {
+        for (coord in ctModules) {
             if (forbiddenGroups.any { coord.startsWith(it) }) {
                 violations += "[${variantName.get()}] Forbidden compile dependency in :hook-engine: $coord"
             }
@@ -176,28 +178,6 @@ abstract class VerifyHookEnginePurityTask : DefaultTask() {
             throw GradleException(
                 "Hook-engine purity check failed:\n" + violations.joinToString("\n") { " - $it" },
             )
-        }
-    }
-
-    private fun walkGraph(
-        node: ResolvedComponentResult,
-        visited: MutableSet<String>,
-        modules: MutableList<String>,
-        projects: MutableList<String>,
-    ) {
-        val id = node.id
-        val key = id.displayName
-        if (!visited.add(key)) return
-        when (id) {
-            is ModuleComponentIdentifier -> modules += "${id.group}:${id.module}:${id.version}"
-            is ProjectComponentIdentifier -> if (id.projectPath != ":hook-engine") {
-                projects += id.projectPath
-            }
-        }
-        for (dep in node.dependencies) {
-            if (dep is ResolvedDependencyResult) {
-                walkGraph(dep.selected, visited, modules, projects)
-            }
         }
     }
 
@@ -338,12 +318,92 @@ val verifyHookEnginePurity = tasks.register("verifyHookEnginePurity") {
 androidComponents {
     onVariants { variant ->
         val capName = variant.name.replaceFirstChar { it.uppercase() }
+        val rtRoot = variant.runtimeConfiguration.incoming.resolutionResult.rootComponent
+        val ctRoot = variant.compileConfiguration.incoming.resolutionResult.rootComponent
         val variantTask = tasks.register<VerifyHookEnginePurityTask>("verify${capName}HookEnginePurity") {
             group = "verification"
             description = "Verifies transitive dependency and API purity for :hook-engine $capName variant"
             variantName.set(variant.name)
-            runtimeRootComponent.set(variant.runtimeConfiguration.incoming.resolutionResult.rootComponent)
-            compileRootComponent.set(variant.compileConfiguration.incoming.resolutionResult.rootComponent)
+            runtimeModules.set(
+                rtRoot.map { root ->
+                    val visited = mutableSetOf<String>()
+                    val queue = ArrayDeque<ResolvedComponentResult>()
+                    val out = mutableListOf<String>()
+                    queue.addLast(root)
+                    while (queue.isNotEmpty()) {
+                        val node = queue.removeFirst()
+                        if (!visited.add(node.id.displayName)) continue
+                        val id = node.id
+                        if (id is ModuleComponentIdentifier) {
+                            out += "${id.group}:${id.module}:${id.version}"
+                        }
+                        node.dependencies.forEach { dep ->
+                            if (dep is ResolvedDependencyResult) queue.addLast(dep.selected)
+                        }
+                    }
+                    out.distinct().sorted()
+                },
+            )
+            runtimeProjects.set(
+                rtRoot.map { root ->
+                    val visited = mutableSetOf<String>()
+                    val queue = ArrayDeque<ResolvedComponentResult>()
+                    val out = mutableListOf<String>()
+                    queue.addLast(root)
+                    while (queue.isNotEmpty()) {
+                        val node = queue.removeFirst()
+                        if (!visited.add(node.id.displayName)) continue
+                        val id = node.id
+                        if (id is ProjectComponentIdentifier && id.projectPath != ":hook-engine") {
+                            out += id.projectPath
+                        }
+                        node.dependencies.forEach { dep ->
+                            if (dep is ResolvedDependencyResult) queue.addLast(dep.selected)
+                        }
+                    }
+                    out.distinct().sorted()
+                },
+            )
+            compileModules.set(
+                ctRoot.map { root ->
+                    val visited = mutableSetOf<String>()
+                    val queue = ArrayDeque<ResolvedComponentResult>()
+                    val out = mutableListOf<String>()
+                    queue.addLast(root)
+                    while (queue.isNotEmpty()) {
+                        val node = queue.removeFirst()
+                        if (!visited.add(node.id.displayName)) continue
+                        val id = node.id
+                        if (id is ModuleComponentIdentifier) {
+                            out += "${id.group}:${id.module}:${id.version}"
+                        }
+                        node.dependencies.forEach { dep ->
+                            if (dep is ResolvedDependencyResult) queue.addLast(dep.selected)
+                        }
+                    }
+                    out.distinct().sorted()
+                },
+            )
+            compileProjects.set(
+                ctRoot.map { root ->
+                    val visited = mutableSetOf<String>()
+                    val queue = ArrayDeque<ResolvedComponentResult>()
+                    val out = mutableListOf<String>()
+                    queue.addLast(root)
+                    while (queue.isNotEmpty()) {
+                        val node = queue.removeFirst()
+                        if (!visited.add(node.id.displayName)) continue
+                        val id = node.id
+                        if (id is ProjectComponentIdentifier && id.projectPath != ":hook-engine") {
+                            out += id.projectPath
+                        }
+                        node.dependencies.forEach { dep ->
+                            if (dep is ResolvedDependencyResult) queue.addLast(dep.selected)
+                        }
+                    }
+                    out.distinct().sorted()
+                },
+            )
             sourceFiles.from(
                 fileTree("src/main") {
                     include("**/*.kt", "**/*.java")

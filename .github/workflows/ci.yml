@@ -38,10 +38,10 @@ jobs:
             "platforms;android-37.0" \
             "build-tools;37.0.0"
 
-      - name: Setup Gradle 9.1.0
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.1.0"
+          gradle-version: "9.3.1"
 
       - name: Static security, secret hygiene, locale & parity scan
         run: |

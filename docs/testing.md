@@ -9,7 +9,7 @@
 
 ## 1. Gate A — Build & Code Complete (GitHub Actions CI)
 
-Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (Gradle `9.1.0` via `gradle/actions/setup-gradle@v6`, JDK `17`, `platforms;android-37.0`, `build-tools;37.0.0`, AGP `9.1.2`, Compose BOM `2026.08.00`).
+Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (Gradle `9.3.1` via `gradle/actions/setup-gradle@v6`, JDK `17`, `platforms;android-37.0`, `build-tools;37.0.0`, AGP `9.1.1`, Compose BOM `2026.08.00`).
 
 Checks enforced on every push/PR (and mirrored identically in [`.github/workflows/release.yml`](../.github/workflows/release.yml)):
 1. Secret & forbidden-file scan (`.env*`, `local.properties`, `keystore.properties`, `*.jks`, `*.keystore`, `google-services.json`, `SRC/`).
