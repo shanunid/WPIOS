@@ -252,7 +252,7 @@
     <string name="tool_vault_locked_out_secs">Terlalu banyak percobaan gagal. Terkunci selama %1$d detik.</string>
 
     <string name="tool_blocked_consent">Saya setuju meninjau indikator lokal pasif saja (tanpa probing aktif).</string>
-    <string name="tool_blocked_label">Indikasi heuristik — tidak dapat memastikan blokir 100%</string>
+    <string name="tool_blocked_label" formatted="false">Indikasi heuristik — tidak dapat memastikan blokir 100%</string>
     <string name="tool_blocked_caveat">Server WhatsApp menyembunyikan status blokir. Foto, Terakhir Dilihat, atau centang satu dapat berasal dari pengaturan privasi, akun terhapus, jaringan offline, atau mode pesawat.</string>
     <string name="tool_blocked_sig_photo">Foto profil tidak terlihat</string>
     <string name="tool_blocked_sig_about">Info/About tidak terlihat</string>
@@ -385,7 +385,7 @@
     <string name="feat_25_title">Balas otomatis</string>
     <string name="feat_25_desc">Bawaan NONAKTIF: pencocok aman ReDoS dengan cooldown, batas, dan penjaga bot-loop.</string>
     <string name="feat_26_title">Siapa yang memblokir?</string>
-    <string name="feat_26_desc">Skor heuristik pasif saja; tanpa probing dan tanpa klaim kepastian 100%.</string>
+    <string name="feat_26_desc" formatted="false">Skor heuristik pasif saja; tanpa probing dan tanpa klaim kepastian 100%.</string>
     <string name="feat_27_title">Akun WhatsApp ganda</string>
     <string name="feat_27_desc">Panduan Work Profile dan OS Dual-Apps dengan pengungkapan scope userId.</string>
     <string name="feat_28_title">Postur anti-ban</string>

@@ -252,7 +252,7 @@
     <string name="tool_vault_locked_out_secs">محاولات فاشلة كثيرة. تم القفل لمدة %1$d ثانية.</string>
 
     <string name="tool_blocked_consent">أوافق على مراجعة المؤشرات المحلية السلبية فقط (بدون أي فحص نشط).</string>
-    <string name="tool_blocked_label">مؤشر استدلالي — لا يمكن تأكيد الحظر بنسبة 100%</string>
+    <string name="tool_blocked_label" formatted="false">مؤشر استدلالي — لا يمكن تأكيد الحظر بنسبة 100%</string>
     <string name="tool_blocked_caveat">يُخفي خادم WhatsApp حالة الحظر. اختفاء الصورة أو آخر ظهور أو بقاء علامة واحدة قد ينتج عن الخصوصية أو حذف الحساب أو انقطاع الشبكة أو وضع الطيران.</string>
     <string name="tool_blocked_sig_photo">الصورة الشخصية مفقودة</string>
     <string name="tool_blocked_sig_about">نص الأخبار مفقود</string>
@@ -385,7 +385,7 @@
     <string name="feat_25_title">الرد التلقائي</string>
     <string name="feat_25_desc">معطّل افتراضياً: مطابقة آمنة من ReDoS مع تهدئة وحدود ومنع حلقات البوت.</string>
     <string name="feat_26_title">من حظرني؟</string>
-    <string name="feat_26_desc">تقييم استدلالي سلبي فقط؛ بدون فحص نشط أو تأكيد 100%.</string>
+    <string name="feat_26_desc" formatted="false">تقييم استدلالي سلبي فقط؛ بدون فحص نشط أو تأكيد 100%.</string>
     <string name="feat_27_title">حساب WhatsApp مزدوج</string>
     <string name="feat_27_desc">إرشاد ملف العمل والنسخ المدمج مع إفصاح نطاق userId.</string>
     <string name="feat_28_title">وضع الحماية من الحظر</string>

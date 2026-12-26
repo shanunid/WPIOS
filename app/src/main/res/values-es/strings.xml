@@ -252,7 +252,7 @@
     <string name="tool_vault_locked_out_secs">Demasiados intentos fallidos. Bloqueado durante %1$d segundos.</string>
 
     <string name="tool_blocked_consent">Consiento revisar solo indicadores pasivos locales (sin sondeo activo).</string>
-    <string name="tool_blocked_label">Indicación heurística — no puede confirmar un bloqueo al 100%</string>
+    <string name="tool_blocked_label" formatted="false">Indicación heurística — no puede confirmar un bloqueo al 100%</string>
     <string name="tool_blocked_caveat">Los servidores de WhatsApp ocultan el bloqueo. La falta de foto, última vez o un solo tick puede deberse a privacidad, cuenta eliminada, sin conexión o modo avión.</string>
     <string name="tool_blocked_sig_photo">Sin foto de perfil</string>
     <string name="tool_blocked_sig_about">Sin texto de info</string>
@@ -385,7 +385,7 @@
     <string name="feat_25_title">Respuesta automática</string>
     <string name="feat_25_desc">DESACTIVADO por defecto: filtro seguro ante ReDoS con enfriamiento, topes y anti-bucles.</string>
     <string name="feat_26_title">¿Quién me bloqueó?</string>
-    <string name="feat_26_desc">Puntuación heurística pasiva; sin sondeos ni certeza del 100%.</string>
+    <string name="feat_26_desc" formatted="false">Puntuación heurística pasiva; sin sondeos ni certeza del 100%.</string>
     <string name="feat_27_title">Doble cuenta de WhatsApp</string>
     <string name="feat_27_desc">Guía de Perfil de trabajo y Apps duales con aviso de alcance por userId.</string>
     <string name="feat_28_title">Postura antibaneo</string>

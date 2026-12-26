@@ -260,7 +260,7 @@
     <string name="tool_vault_locked_out_secs">Too many failed attempts. Locked for %1$d seconds.</string>
 
     <string name="tool_blocked_consent">I consent to reviewing passive local indicators only (zero active probing).</string>
-    <string name="tool_blocked_label">Heuristic indication — cannot confirm a block with 100% certainty</string>
+    <string name="tool_blocked_label" formatted="false">Heuristic indication — cannot confirm a block with 100% certainty</string>
     <string name="tool_blocked_caveat">WhatsApp servers conceal block state. Missing photo, Last Seen, or single tick can come from privacy settings, deleted accounts, offline networks, or aeroplane mode.</string>
     <string name="tool_blocked_sig_photo">Profile photo missing</string>
     <string name="tool_blocked_sig_about">About text missing</string>
@@ -393,7 +393,7 @@
     <string name="feat_25_title">Auto reply</string>
     <string name="feat_25_desc">Default OFF: ReDoS-safe matcher with cooldown, caps, bot-loop, and hidden-chat guards.</string>
     <string name="feat_26_title">Who blocked me?</string>
-    <string name="feat_26_desc">Passive heuristic scorecard only; zero probing and no 100% certainty claim.</string>
+    <string name="feat_26_desc" formatted="false">Passive heuristic scorecard only; zero probing and no 100% certainty claim.</string>
     <string name="feat_27_title">Dual WhatsApp account</string>
     <string name="feat_27_desc">Work Profile and OS Dual-Apps guidance with userId scoping disclosure.</string>
     <string name="feat_28_title">Anti-ban posture</string>

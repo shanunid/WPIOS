@@ -252,7 +252,7 @@
     <string name="tool_vault_locked_out_secs">बहुत अधिक विफल प्रयास। %1$d सेकंड के लिए लॉक किया गया।</string>
 
     <string name="tool_blocked_consent">मैं केवल निष्क्रिय स्थानीय संकेतों की समीक्षा से सहमत हूँ (शून्य सक्रिय जांच)।</string>
-    <string name="tool_blocked_label">ह्यूरिस्टिक संकेत — ब्लॉक की 100% पुष्टि नहीं कर सकता</string>
+    <string name="tool_blocked_label" formatted="false">ह्यूरिस्टिक संकेत — ब्लॉक की 100% पुष्टि नहीं कर सकता</string>
     <string name="tool_blocked_caveat">WhatsApp सर्वर ब्लॉक स्थिति छिपाते हैं। फ़ोटो, लास्ट सीन या सिंगल टिक गोपनीयता, हटाए गए खाते, ऑफ़लाइन नेटवर्क या एयरप्लेन मोड से भी हो सकता है।</string>
     <string name="tool_blocked_sig_photo">प्रोफ़ाइल फ़ोटो गायब</string>
     <string name="tool_blocked_sig_about">अबाउट पाठ गायब</string>
@@ -385,7 +385,7 @@
     <string name="feat_25_title">ऑटो रिप्लाई</string>
     <string name="feat_25_desc">डिफ़ॉल्ट बंद: कूलडाउन, सीमा, बॉट-लूप और छिपे चैट गार्ड सहित ReDoS-सुरक्षित मैचर।</string>
     <string name="feat_26_title">मुझे किसने ब्लॉक किया?</string>
-    <string name="feat_26_desc">केवल निष्क्रिय ह्यूरिस्टिक स्कोरकार्ड; शून्य जांच और 100% दावा नहीं।</string>
+    <string name="feat_26_desc" formatted="false">केवल निष्क्रिय ह्यूरिस्टिक स्कोरकार्ड; शून्य जांच और 100% दावा नहीं।</string>
     <string name="feat_27_title">ड्यूल WhatsApp खाता</string>
     <string name="feat_27_desc">userId स्कोप नोट के साथ Work Profile और OS Dual-Apps मार्गदर्शन।</string>
     <string name="feat_28_title">एंटी-बैन स्थिति</string>
