@@ -7,7 +7,6 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.zip.CRC32
-import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 enum class ProtectedScreen {
@@ -484,9 +483,9 @@ object BackupRulesVerifier {
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
             setFeature("http://xml.org/sax/features/external-general-entities", false)
             setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            // Optional JAXP hardening attributes (supported on JDK Xerces; ignored if absent on Android Harmony).
-            runCatching { setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "") }
-            runCatching { setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "") }
+            // Optional JAXP hardening attributes (URI literals avoid missing Android stub constants on API 30-37).
+            runCatching { setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "") }
+            runCatching { setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "") }
             isExpandEntityReferences = false
         }
         factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))

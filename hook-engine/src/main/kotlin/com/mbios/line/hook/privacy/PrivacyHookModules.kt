@@ -149,20 +149,20 @@ object PrivacyHookModules {
  */
 object PrivacyHealthSnapshotBuilder {
     private val FAIL_SAFE_ACTIONS: Map<FeatureId, Pair<String, String>> = mapOf(
-        FeatureId.HIDE_ONLINE to ("Alert user; do not claim Active if presence hook missing", "Native XMPP/Noise path unverified"),
-        FeatureId.FREEZE_LAST_SEEN to ("Alert user; keep toggle visibly unverified", LastSeenPolicy.RECIPROCAL_CAVEAT),
-        FeatureId.HIDE_BLUE_TICK to ("Alert user; warn read receipts may still send", "sendReadReceipt method unverified"),
-        FeatureId.HIDE_SECOND_TICK to ("Alert user; avoid stalling retries blindly", ReceiptPolicy.SECOND_TICK_RETRY_DISCLOSURE),
-        FeatureId.BLUE_TICK_AFTER_REPLY to ("Alert user; keep tracker read-only until verified", "Depends on read + outgoing hooks"),
-        FeatureId.HIDE_TYPING_RECORDING to ("Alert user; warn typing indicator may still send", "composing/recording method unverified"),
-        FeatureId.ANTI_REVOKE_MESSAGES to ("Alert user; do not claim revokes preserved", "Edit vs revoke DB anchor unverified"),
-        FeatureId.HIDE_VIEW_STATUS to ("Alert user; warn status views may appear", "Status receipt anchor unverified"),
-        FeatureId.ANTI_DELETE_STATUS to ("Alert user; keep cache isolated from hidden chats", "Status revoke anchor unverified"),
-        FeatureId.STATUS_SAVER to ("Skip export safely; emit explicit error", "SAF/MediaStore export path via controller"),
-        FeatureId.DISABLE_FORWARD_TAG to ("Alert user; disclose server restamping", ReceiptPolicy.FORWARD_TAG_DISCLOSURE),
-        FeatureId.WHO_CAN_CALL_ME to ("Alert user; do not claim calls blocked", CallGuardPolicy.NATIVE_VOIP_NOTE),
-        FeatureId.AEROPLANE_MODE to ("Alert user; pause #24/#25 while enabled", AeroplanePolicy.CRONET_NATIVE_CAVEAT),
-        FeatureId.HIDE_MEDIA_GALLERY to ("Abort unsafe path; preserve rollback list", GalleryHidePolicy.SCOPED_STORAGE_CAVEAT),
+        FeatureId.HIDE_ONLINE to Pair("Alert user; do not claim Active if presence hook missing", "Native XMPP/Noise path unverified"),
+        FeatureId.FREEZE_LAST_SEEN to Pair("Alert user; keep toggle visibly unverified", LastSeenPolicy.RECIPROCAL_CAVEAT),
+        FeatureId.HIDE_BLUE_TICK to Pair("Alert user; warn read receipts may still send", "sendReadReceipt method unverified"),
+        FeatureId.HIDE_SECOND_TICK to Pair("Alert user; avoid stalling retries blindly", ReceiptPolicy.SECOND_TICK_RETRY_DISCLOSURE),
+        FeatureId.BLUE_TICK_AFTER_REPLY to Pair("Alert user; keep tracker read-only until verified", "Depends on read + outgoing hooks"),
+        FeatureId.HIDE_TYPING_RECORDING to Pair("Alert user; warn typing indicator may still send", "composing/recording method unverified"),
+        FeatureId.ANTI_REVOKE_MESSAGES to Pair("Alert user; do not claim revokes preserved", "Edit vs revoke DB anchor unverified"),
+        FeatureId.HIDE_VIEW_STATUS to Pair("Alert user; warn status views may appear", "Status receipt anchor unverified"),
+        FeatureId.ANTI_DELETE_STATUS to Pair("Alert user; keep cache isolated from hidden chats", "Status revoke anchor unverified"),
+        FeatureId.STATUS_SAVER to Pair("Skip export safely; emit explicit error", "SAF/MediaStore export path via controller"),
+        FeatureId.DISABLE_FORWARD_TAG to Pair("Alert user; disclose server restamping", ReceiptPolicy.FORWARD_TAG_DISCLOSURE),
+        FeatureId.WHO_CAN_CALL_ME to Pair("Alert user; do not claim calls blocked", CallGuardPolicy.NATIVE_VOIP_NOTE),
+        FeatureId.AEROPLANE_MODE to Pair("Alert user; pause #24/#25 while enabled", AeroplanePolicy.CRONET_NATIVE_CAVEAT),
+        FeatureId.HIDE_MEDIA_GALLERY to Pair("Abort unsafe path; preserve rollback list", GalleryHidePolicy.SCOPED_STORAGE_CAVEAT),
     )
 
     fun build(
