@@ -66,8 +66,7 @@ class XposedServiceBridge(
         if (!supportsRemotePrefs) return false
         return runCatching {
             val prefs = current.getRemotePreferences(group) ?: return false
-            prefs.edit().putString(key, value).apply()
-            true
+            prefs.edit().putString(key, value).commit()
         }.getOrDefault(false)
     }
 

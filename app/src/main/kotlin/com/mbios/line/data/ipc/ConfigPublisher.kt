@@ -5,10 +5,12 @@ import com.mbios.line.contract.ConfigSnapshotContract
 import com.mbios.line.contract.ErrorCode
 import com.mbios.line.contract.SnapshotEncodeResult
 import com.mbios.line.contract.WpiosConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 
@@ -67,11 +69,13 @@ class ConfigPublisher(
         )
         ackVerifier.registerPending(pending)
 
-        val written = serviceBridge.writeSnapshotJson(
-            group = ConfigSnapshotContract.REMOTE_PREFS_GROUP,
-            key = ConfigSnapshotContract.SNAPSHOT_PREFS_KEY,
-            value = ok.json,
-        )
+        val written = withContext(Dispatchers.IO) {
+            serviceBridge.writeSnapshotJson(
+                group = ConfigSnapshotContract.REMOTE_PREFS_GROUP,
+                key = ConfigSnapshotContract.SNAPSHOT_PREFS_KEY,
+                value = ok.json,
+            )
+        }
         if (!written) {
             ackVerifier.clearPendingIfMatches(revision, nonce)
             return@withLock PublishOutcome.Failed(

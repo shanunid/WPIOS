@@ -47,7 +47,15 @@ class AckSender(
                         logger.log(
                             HookLogger.LEVEL_WARN,
                             TAG,
-                            "${ErrorCode.IPC_SERVICE_UNAVAILABLE}: ACK provider returned null",
+                            "${ErrorCode.IPC_SERVICE_UNAVAILABLE}: ACK provider returned null for $authority",
+                        )
+                    } else {
+                        val accepted = reply.getBoolean("accepted", false)
+                        val errCode = reply.getString("error_code")
+                        logger.log(
+                            if (accepted) HookLogger.LEVEL_INFO else HookLogger.LEVEL_WARN,
+                            TAG,
+                            "ACK rev=${ack.revision} proc=${ack.processName} accepted=$accepted err=${errCode ?: "none"}",
                         )
                     }
                 }.onFailure { err ->

@@ -2,6 +2,7 @@ package com.mbios.line.hook
 
 import android.app.Application
 import android.app.Instrumentation
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import com.mbios.line.contract.ConfigAckPayload
@@ -86,6 +87,15 @@ public class WpiosXposedEntry : XposedModule() {
     @Volatile
     private var lastClassLoaderRef: WeakReference<ClassLoader>? = null
 
+    @Volatile
+    private var observedTargetInfo: ObservedTargetInfo? = null
+
+    @Volatile
+    private var remotePrefsRef: SharedPreferences? = null
+
+    @Volatile
+    private var prefsChangeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
     private val hookLogger = object : HookLogger {
         override fun log(level: Int, tag: String, message: String, error: Throwable?) {
             val safeMsg = Redaction.redact(message)
@@ -163,6 +173,7 @@ public class WpiosXposedEntry : XposedModule() {
     override fun onHotReloading(param: HotReloadingParam): Boolean {
         val state = hotReloadController.prepareReload() ?: return false
         param.setSavedInstanceState(state)
+        unregisterRemotePrefsListener()
         ackSender?.shutdown()
         return true
     }
@@ -230,10 +241,19 @@ public class WpiosXposedEntry : XposedModule() {
             val prefs = runCatching {
                 getRemotePreferences(ConfigSnapshotContract.REMOTE_PREFS_GROUP)
             }.getOrNull()
+            if (prefs != null) {
+                observedTargetInfo = observed
+                registerRemotePrefsListener(prefs)
+            }
             val configOutcome = configReader.readFromPreferences(prefs)
             val activeConfig = when (configOutcome) {
                 is ConfigReadOutcome.Accepted -> configOutcome.envelope.config
                 is ConfigReadOutcome.Fallback -> {
+                    hookLogger.log(
+                        HookLogger.LEVEL_WARN,
+                        TAG,
+                        "Cold-start config fallback (${configOutcome.errorCode}): ${configOutcome.reason}",
+                    )
                     healthReporter.reportGlobalSafeMode(configOutcome.errorCode, configOutcome.reason)
                     configOutcome.config
                 }
@@ -265,6 +285,70 @@ public class WpiosXposedEntry : XposedModule() {
         } finally {
             hotReloadController.endTransaction()
         }
+    }
+
+    private fun registerRemotePrefsListener(prefs: SharedPreferences) {
+        unregisterRemotePrefsListener()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changedPrefs, key ->
+            if (key != null && key != ConfigSnapshotContract.SNAPSHOT_PREFS_KEY) return@OnSharedPreferenceChangeListener
+            val app = lastApplicationRef?.get() ?: return@OnSharedPreferenceChangeListener
+            val classLoader = lastClassLoaderRef?.get() ?: app.classLoader
+            val observed = observedTargetInfo ?: readObservedTargetInfo(app) ?: return@OnSharedPreferenceChangeListener
+            val verification = TargetVersion.verify(observed)
+            if (verification is TargetVerificationResult.Rejected) {
+                healthReporter.reportGlobalSafeMode(verification.code, verification.reason)
+                return@OnSharedPreferenceChangeListener
+            }
+            when (val outcome = configReader.readFromPreferences(changedPrefs)) {
+                is ConfigReadOutcome.Accepted -> {
+                    val safeMode = bootLoopGuard.isSafeModeActive()
+                    hookLogger.log(
+                        HookLogger.LEVEL_INFO,
+                        TAG,
+                        "Remote config update accepted rev=${outcome.envelope.revision} safeMode=$safeMode",
+                    )
+                    if (classLoader != null) {
+                        val context = HookInstallContext(
+                            config = outcome.envelope.config,
+                            processName = currentProcessName.ifBlank { observed.packageName },
+                            classLookup = ReflectiveClassLookup(classLoader),
+                            anchorResolver = anchorResolver,
+                            healthReporter = healthReporter,
+                            rateLimiter = rateLimiter,
+                            logger = hookLogger,
+                        )
+                        registry.uninstallAll()
+                        registry.installAll(context = context, safeModeActive = safeMode)
+                    }
+                    dispatchAckIfPossible(app = app, observed = observed, safeModeActive = safeMode)
+                }
+                is ConfigReadOutcome.Fallback -> {
+                    hookLogger.log(
+                        HookLogger.LEVEL_WARN,
+                        TAG,
+                        "Remote config update rejected (${outcome.errorCode}): ${outcome.reason}",
+                    )
+                }
+            }
+        }
+        remotePrefsRef = prefs
+        prefsChangeListener = listener
+        runCatching {
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            hookLogger.log(HookLogger.LEVEL_INFO, TAG, "Registered RemotePreferences change listener")
+        }.onFailure { err ->
+            hookLogger.log(HookLogger.LEVEL_WARN, TAG, "Failed registering RemotePreferences listener", err)
+        }
+    }
+
+    private fun unregisterRemotePrefsListener() {
+        val prefs = remotePrefsRef
+        val listener = prefsChangeListener
+        if (prefs != null && listener != null) {
+            runCatching { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+        remotePrefsRef = null
+        prefsChangeListener = null
     }
 
     private fun dispatchAckIfPossible(
