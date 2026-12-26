@@ -175,7 +175,7 @@ object PrivacyHealthSnapshotBuilder {
             val enabled = config.isFeatureEnabled(featureId)
             val status = entry?.status ?: HookStatus.UNVERIFIED_ANCHOR
             val (failSafe, caveat) = FAIL_SAFE_ACTIONS[featureId]
-                ?: ("Alert user", "Pending RE verification")
+                ?: Pair("Alert user", "Pending RE verification")
             val alert = enabled && (
                 status == HookStatus.DEGRADED ||
                     status == HookStatus.FAILED ||
