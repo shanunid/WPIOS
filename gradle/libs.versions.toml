@@ -1,15 +1,15 @@
 [versions]
-# Verified matrix (2026-12-25):
-# - Compose 1.12 (BOM 2026.08.00, compileSdk 37) requires AGP >= 9.1.2.
-# - AGP 9.1.x bundles built-in Kotlin Gradle Plugin 2.2.10 and requires Gradle >= 9.1.0.
+# Verified matrix (2026-12-26, live Google Maven / Maven Central / JitPack AAR metadata):
+# - Compose 1.12 (BOM 2026.08.00, compileSdk 37) requires AGP >= 9.1.0.
+# - AGP 9.1.1 bundles built-in Kotlin Gradle Plugin 2.2.10 and requires Gradle >= 9.1.0.
 # - Do NOT apply org.jetbrains.kotlin.android in Android modules with built-in Kotlin enabled.
-# - Keep androidx.lifecycle at 2.10.0 (2.11.x requires AGP >= 9.2.0).
-agp = "9.1.2"
+# - io.github.libxposed:api and service are both 102.0.0 (102.0.1 does not exist on Maven Central).
+agp = "9.1.1"
 kotlin = "2.2.10"
 kotlinxSerialization = "1.9.0"
 kotlinxCoroutines = "1.10.1"
 libxposedApi = "102.0.0"
-libxposedService = "102.0.1"
+libxposedService = "102.0.0"
 libsu = "6.0.0"
 androidxAnnotation = "1.9.1"
 androidxCoreKtx = "1.17.0"
