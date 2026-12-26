@@ -249,6 +249,8 @@ object AnchorCatalog {
             status = AnchorVerificationStatus.MISSING_UNVERIFIED,
             candidateClassNames = emptyList(),
         ),
+        // R8-merged 25-branch instance-of dispatcher (4,912 insns). Any future concrete hook
+        // MUST filter `this` to SendReadReceiptJob / SendPlayedReceiptJobV2 only.
         AnchorSpec(
             anchorId = "privacy.read_receipt_send",
             featureId = FeatureId.HIDE_BLUE_TICK,
@@ -319,6 +321,8 @@ object AnchorCatalog {
                 methodName = "A02",
             ),
         ),
+        // R8-merged 25-branch instance-of dispatcher (4,912 insns). Any future concrete hook
+        // MUST filter `this` to status SendReadReceiptJob / SendNewsletterStatusViewReceiptJob / SendViewReceiptJob only.
         AnchorSpec(
             anchorId = "privacy.status_view_receipt",
             featureId = FeatureId.HIDE_VIEW_STATUS,

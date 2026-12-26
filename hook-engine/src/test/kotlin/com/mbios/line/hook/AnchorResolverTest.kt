@@ -84,9 +84,12 @@ class AnchorResolverTest {
         val unverified = all.filter { it.status == AnchorVerificationStatus.MISSING_UNVERIFIED }
         val verified = all.filter { it.status == AnchorVerificationStatus.VERIFIED_CLASS }
         assertEquals(33, all.size)
+        assertEquals(33, all.map(AnchorSpec::anchorId).toSet().size)
         assertEquals(18, verified.size)
         assertEquals(15, unverified.size)
         assertTrue(unverified.all { it.candidateClassNames.isEmpty() })
+        assertTrue(verified.all { it.candidateClassNames.isNotEmpty() })
+        assertTrue(all.all { it.evidenceRef.startsWith("docs/rea-evidence.md#") })
     }
 
     @Test
@@ -118,5 +121,31 @@ class AnchorResolverTest {
         val res = resolver.resolve("privacy.presence_send", lookup)
         assertTrue(res is AnchorResolutionResult.Resolved)
         assertEquals("X.13u#A00(X.13u,boolean):void", (res as AnchorResolutionResult.Resolved).executable?.signatureKey)
+
+        // Lookalike-only class or default empty methodName getter must NOT resolve.
+        val lookalikeOnly = object : ClassLookup {
+            override fun findClass(name: String): Class<*>? =
+                if (name == "X.13u") String::class.java else null
+
+            override fun declaredExecutables(className: String): List<ExecutableDescriptor> = listOf(
+                object : ExecutableDescriptor {
+                    override val signatureKey = "X.13u#default_name(X.13u,boolean):void"
+                    override val declaringClassName = className
+                    override val returnTypeName = "void"
+                    override val parameterTypeNames = listOf("X.13u", "boolean")
+                    override val isStatic = true
+                },
+                object : ExecutableDescriptor {
+                    override val signatureKey = "X.13u#A09(X.13u,boolean):void"
+                    override val declaringClassName = className
+                    override val methodName = "A09"
+                    override val returnTypeName = "void"
+                    override val parameterTypeNames = listOf("X.13u", "boolean")
+                    override val isStatic = true
+                },
+            )
+        }
+        val miss = AnchorResolver().resolve("privacy.presence_send", lookalikeOnly)
+        assertTrue(miss is AnchorResolutionResult.Missing)
     }
 }

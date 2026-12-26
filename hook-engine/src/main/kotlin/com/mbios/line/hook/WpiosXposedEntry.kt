@@ -35,8 +35,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - Fails closed on WhatsApp version/code/cert mismatch (disables all hooks).
  * - Never retains Activity references or performs network/root/dynamic-code operations.
  * - Zero fabricated WhatsApp hook targets: all 27 registered hook modules (#1-#17, #18-#19,
- *   #20, #23, #30-#33, #36-#37) are evidence-gated and return UNVERIFIED_ANCHOR until inner
- *   obfuscated methods are verified in docs/rea-evidence.md.
+ *   #20, #23, #30-#33, #36-#37) remain evidence-gated and return UNVERIFIED_ANCHOR until
+ *   concrete interceptors are implemented against verified inner anchors in docs/rea-evidence.md.
  */
 public class WpiosXposedEntry : XposedModule() {
     @Volatile
@@ -171,6 +171,7 @@ public class WpiosXposedEntry : XposedModule() {
         val oldAdapters = param.oldHookHandles.map { LibxposedHandleAdapter(it) }
         val registryAdapters = registry.allHandlesSnapshot()
         registry.uninstallAll()
+        anchorResolver.reset()
         val unhooked = hotReloadController.completeReload(
             savedState = param.savedInstanceState,
             oldHandles = oldAdapters + registryAdapters,
@@ -338,23 +339,28 @@ public class WpiosXposedEntry : XposedModule() {
 
         override fun declaredExecutables(className: String): List<ExecutableDescriptor> {
             val clazz = findClass(className) ?: return emptyList()
-            val methods = runCatching { clazz.declaredMethods.toList() }.getOrDefault(emptyList())
-            val ctors = runCatching { clazz.declaredConstructors.toList() }.getOrDefault(emptyList())
-            return (methods + ctors).map { exec: Executable ->
-                object : ExecutableDescriptor {
-                    override val signatureKey: String = exec.toGenericString()
-                    override val declaringClassName: String = exec.declaringClass.name
-                    override val methodName: String = when (exec) {
-                        is java.lang.reflect.Method -> exec.name
-                        else -> "<init>"
+            val methods: List<Executable> = runCatching { clazz.declaredMethods.toList() }.getOrDefault(emptyList())
+            val ctors: List<Executable> = runCatching { clazz.declaredConstructors.toList() }.getOrDefault(emptyList())
+            val allExecs: List<Executable> = methods + ctors
+            return allExecs.mapNotNull { exec ->
+                // Guard per executable so one unresolvable type/signature on an obfuscated WA
+                // class never aborts discovery of verified sibling methods.
+                runCatching {
+                    val declName = exec.declaringClass.name
+                    val mName = if (exec is java.lang.reflect.Method) exec.name else "<init>"
+                    val retName = if (exec is java.lang.reflect.Method) exec.returnType.name else "void"
+                    val paramNames = exec.parameterTypes.map(Class<*>::getName)
+                    val isStaticFlag = java.lang.reflect.Modifier.isStatic(exec.modifiers)
+                    val sigKey = runCatching { exec.toGenericString() }.getOrElse { exec.toString() }
+                    object : ExecutableDescriptor {
+                        override val signatureKey: String = sigKey
+                        override val declaringClassName: String = declName
+                        override val methodName: String = mName
+                        override val returnTypeName: String = retName
+                        override val parameterTypeNames: List<String> = paramNames
+                        override val isStatic: Boolean = isStaticFlag
                     }
-                    override val returnTypeName: String = when (exec) {
-                        is java.lang.reflect.Method -> exec.returnType.name
-                        else -> "void"
-                    }
-                    override val parameterTypeNames: List<String> = exec.parameterTypes.map(Class<*>::getName)
-                    override val isStatic: Boolean = java.lang.reflect.Modifier.isStatic(exec.modifiers)
-                }
+                }.getOrNull()
             }
         }
     }

@@ -2,9 +2,9 @@
 
 - **Project:** `WPIOS` (`com.mbios.line`, debug suffix `.debug`)
 - **Target:** `com.whatsapp` `2.27.1.71` (`versionCode 270107149`, `targetSdk 37`)
-- **Status (2026-12-25):** **`CODE-COMPLETE — PENDING CI & DEVICE TEST`**
+- **Status (2026-12-26):** **`CODE-COMPLETE — PENDING DEVICE TEST (Gate B)`** (static RE: `18 / 33` anchors `VERIFIED_CLASS`, `15` `MISSING_UNVERIFIED`)
   - Local static audits: run (see Section 1).
-  - Gate A (GitHub Actions CI Gradle build/tests/lint/R8): **`PENDING CI RUN`** (no Gradle / SDK `37` locally; `git push` not yet authorized).
+  - Gate A (GitHub Actions CI Gradle build/tests/lint/R8): **`PENDING CI RUN`** (no Gradle / SDK `37` locally; `git push` blocked externally by `remote: Repository not found` for `https://github.com/shanunid/WPIOS.git/`).
   - Gate B (Rooted Android `17` physical device verification): **`NOT RUN`** (`0` ADB devices attached). Never claim live WhatsApp hook stability until Gate B passes.
 
 ## 1. Gate A — Build & Code Complete (GitHub Actions CI)
